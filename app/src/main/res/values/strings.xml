@@ -928,6 +928,13 @@
     <string name="menu_settings">Menu settings</string>
     <string name="menu_settings_description">Change settings for the song/set menu</string>
     <string name="menu_showcase_info">Open the menu to view and manage your songs and sets</string>
+    <string name="merge_short_lines">Merge short lines</string>
+    <string name="merge_short_lines_info">Join consecutive short lyric lines. Chords stay above the same syllables. Check the preview before applying.</string>
+    <string name="merge_short_lines_max_length">Maximum length</string>
+    <string name="merge_short_lines_max_length_info">Two lines are joined only when they fit within this length, including the space between them. You can change the value here.</string>
+    <string name="merge_short_lines_none">There are no short lines that can be merged.</string>
+    <string name="merge_short_lines_scope_all">The whole song will be processed.</string>
+    <string name="merge_short_lines_scope_selection">Only the selected text will be processed.</string>
     <string name="menu_song_info">Use this button view and manage your songs</string>
     <string name="menu_song_order">How should songs be listed in the menu?</string>
     <string name="merged_text_file">Merged text file</string>

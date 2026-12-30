@@ -87,6 +87,15 @@
             <com.garethevans.church.opensongtablet.customviews.MyDivider
                 style="@style/MyDividerLine"/>
 
+            <com.garethevans.church.opensongtablet.customviews.MyMaterialTextView
+                android:id="@+id/mergeShortLines"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/merge_short_lines_info"
+                android:text="@string/merge_short_lines" />
+            <com.garethevans.church.opensongtablet.customviews.MyDivider
+                style="@style/MyDividerLine"/>
+
             <com.garethevans.church.opensongtablet.customviews.MyMaterialSwitch
                 android:id="@+id/keyboardSmartRibbon"
                 android:layout_width="match_parent"
