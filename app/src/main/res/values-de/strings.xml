@@ -1075,7 +1075,7 @@
     <string name="rename_info">Benennen Sie die Kategorie eines gespeicherten Satzes um oder ändern Sie die Kategorie</string>
     <string name="repair_songs">Lieder automatisch reparieren</string>
     <string name="repair_songs_found">Zu reparierende Lieder</string>
-    <string name="repair_songs_info">In Ihrem Speicher wurden einige Lieder mit kleineren Problemen gefunden (meist einfache XML-Formatierungsprobleme). Diese Dateien müssen repariert werden, damit die Indizierung ordnungsgemäß funktioniert.</string>
+    <string name="repair_songs_info">Im Speicher wurden Lieder mit kleinen Problemen gefunden (meist einfache XML-Formatfehler). Diese Dateien müssen repariert werden, damit die Indexierung klappt. Wenn eine Datei kein OpenSong-XML ist, benennen Sie sie mit der richtigen Endung um, zum Beispiel .pdf. Eine Datei, die nicht repariert werden kann, wird nur einmal angezeigt.</string>
     <string name="repeat_mode">Wiederholungsmodus</string>
     <string name="repeat_mode_count">Anzahl der Tastenbefehle, die als langes Drücken gelten (in der oben angegebenen Zeit)</string>
     <string name="repeat_mode_info">Bei Pedalen, die wiederholte Tastenbefehle nach unten und oben senden, kann dies eine lange Druckaktion simulieren</string>
