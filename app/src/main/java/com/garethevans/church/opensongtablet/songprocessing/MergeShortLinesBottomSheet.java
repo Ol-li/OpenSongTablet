@@ -1,9 +1,11 @@
 package com.garethevans.church.opensongtablet.songprocessing;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -75,10 +77,7 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
         myView.scopeInfo.setText(getString(hasSelection
                 ? R.string.merge_short_lines_scope_selection
                 : R.string.merge_short_lines_scope_all));
-        if (mainActivityInterface.getMyFonts() != null) {
-            myView.previewText.setTypeface(mainActivityInterface.getMyFonts().getMonoFont());
-        }
-
+        setupPreviewText();
         refreshPreview();
 
         myView.maxLength.addTextChangedListener(new TextWatcher() {
@@ -101,6 +100,26 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
         return myView.getRoot();
     }
 
+    private void setupPreviewText() {
+        myView.previewText.setGravity(Gravity.START);
+        myView.previewText.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        myView.previewText.setHorizontallyScrolling(true);
+        myView.previewText.setSingleLine(false);
+        myView.previewText.setMaxLines(Integer.MAX_VALUE);
+        Typeface mono = Typeface.MONOSPACE;
+        if (mainActivityInterface.getMyFonts() != null
+                && mainActivityInterface.getMyFonts().getMonoFont() != null) {
+            mono = mainActivityInterface.getMyFonts().getMonoFont();
+        }
+        myView.previewText.setTypeface(mono);
+    }
+
+    private void showPreviewText(String text) {
+        myView.previewText.setText(text);
+        myView.previewHorizontalScroll.scrollTo(0, 0);
+        myView.previewVerticalScroll.scrollTo(0, 0);
+    }
+
     private void refreshPreview() {
         maxLength = readMaxLength();
         if (hasSelection && editingAsChoPro) {
@@ -118,7 +137,7 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
             previewEditorLyrics = editorLyrics.substring(0, start) + mergedChoPro + editorLyrics.substring(end);
             previewLyrics = mergedOpenSong;
             boolean changed = !previewEditorLyrics.equals(editorLyrics);
-            myView.previewText.setText(changed ? previewEditorLyrics : getString(R.string.merge_short_lines_none));
+            showPreviewText(changed ? previewEditorLyrics : getString(R.string.merge_short_lines_none));
             myView.applyMerge.setEnabled(changed);
             return;
         }
@@ -131,7 +150,7 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
                 ? mainActivityInterface.getConvertChoPro().fromOpenSongToChordPro(previewLyrics)
                 : previewLyrics;
         boolean changed = previewEditorLyrics != null && !previewEditorLyrics.equals(editorLyrics);
-        myView.previewText.setText(changed ? previewEditorLyrics : getString(R.string.merge_short_lines_none));
+        showPreviewText(changed ? previewEditorLyrics : getString(R.string.merge_short_lines_none));
         myView.applyMerge.setEnabled(changed);
     }
 
