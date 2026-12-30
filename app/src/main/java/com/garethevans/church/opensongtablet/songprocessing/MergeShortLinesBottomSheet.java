@@ -8,6 +8,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -39,6 +40,10 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
     private final Map<Integer, Integer> overrides = new HashMap<>();
     private Typeface mono = Typeface.MONOSPACE;
     private boolean updatingLengthField;
+    private boolean resetScrollOnNextRender = true;
+    private int restoreBoundary = -1;
+    private int restoreOffset;
+    private int restoreScrollX;
 
     public MergeShortLinesBottomSheet() {
         openingFragment = null;
@@ -120,6 +125,7 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
             @Override
             public void afterTextChanged(Editable s) {
                 if (!updatingLengthField) {
+                    resetScrollOnNextRender = true;
                     refreshPreview();
                 }
             }
@@ -151,13 +157,39 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
         renderPreview(songPlan);
         boolean changed = previewEditorLyrics != null && !previewEditorLyrics.equals(editorLyrics);
         myView.applyMerge.setEnabled(changed);
-        myView.previewHorizontalScroll.post(() -> {
-            if (myView != null) {
-                myView.previewHorizontalScroll.scrollTo(0, 0);
-                myView.previewHorizontalScroll.fullScroll(View.FOCUS_LEFT);
-                myView.previewVerticalScroll.scrollTo(0, 0);
-            }
-        });
+        restorePreviewScroll();
+    }
+
+    private void restorePreviewScroll() {
+        if (myView == null) {
+            return;
+        }
+        final boolean reset = resetScrollOnNextRender;
+        final int boundary = restoreBoundary;
+        final int offset = restoreOffset;
+        final int scrollX = restoreScrollX;
+        resetScrollOnNextRender = false;
+        myView.previewRows.getViewTreeObserver().addOnGlobalLayoutListener(
+                new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        if (myView == null) {
+                            return;
+                        }
+                        myView.previewRows.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        if (reset || boundary < 0) {
+                            myView.previewHorizontalScroll.scrollTo(0, 0);
+                            myView.previewVerticalScroll.scrollTo(0, 0);
+                            return;
+                        }
+                        myView.previewHorizontalScroll.scrollTo(scrollX, 0);
+                        View toggle = myView.previewRows.findViewWithTag("mergePreviewToggle:" + boundary);
+                        if (toggle != null) {
+                            int target = toggle.getTop() - offset;
+                            myView.previewVerticalScroll.scrollTo(0, Math.max(0, target));
+                        }
+                    }
+                });
     }
 
     private int planStart() {
@@ -173,13 +205,26 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
             return;
         }
         MergeShortLinesPreview.populate(requireContext(), myView.previewRows, songPlan, mono, boundary -> {
+            rememberTogglePosition(boundary.afterUnit);
             if (boundary.joined) {
                 overrides.put(boundary.afterUnit, ShortLineMerger.OVERRIDE_FORCE_SPLIT);
-            } else if (boundary.fits) {
+            } else if (ShortLineMerger.joinReason(songPlan, boundary.afterUnit) == ShortLineMerger.JOIN_AVAILABLE) {
                 overrides.put(boundary.afterUnit, ShortLineMerger.OVERRIDE_FORCE_JOIN);
             }
             refreshPreview();
         });
+    }
+
+    private void rememberTogglePosition(int boundary) {
+        resetScrollOnNextRender = false;
+        restoreBoundary = boundary;
+        restoreScrollX = myView.previewHorizontalScroll.getScrollX();
+        View toggle = myView.previewRows.findViewWithTag("mergePreviewToggle:" + boundary);
+        if (toggle != null) {
+            restoreOffset = toggle.getTop() - myView.previewVerticalScroll.getScrollY();
+        } else {
+            restoreOffset = 0;
+        }
     }
 
     private int readMaxLength() {

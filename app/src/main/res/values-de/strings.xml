@@ -763,6 +763,8 @@
     <string name="merge_short_lines_toggle_hint">Tippe zwischen zwei Zeilen, um sie zu verbinden oder zu trennen.</string>
     <string name="merge_short_lines_joined">⊖ trennen</string>
     <string name="merge_short_lines_split">⊕ verbinden</string>
+    <string name="merge_short_lines_join_too_long">⊕ verbinden (zu lang)</string>
+    <string name="merge_short_lines_join_blocked">⊕ verbinden (Nachbarzeile schon verbunden)</string>
     <string name="menu_song_info">Mit dieser Schaltfläche Lieder anzeigen und verwalten</string>
     <string name="menu_song_order">Wie sollen Lieder im Menü aufgelistet werden?</string>
     <string name="merged_text_file">Zusammengeführte Textdatei</string>
