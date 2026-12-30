@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Monospace-Schriftart</string>
     <string name="main_song_display">Hauptliedanzeige</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">Allgemein</string>
     <string name="mandolin">Mandoline</string>
     <string name="manual">Handbuch</string>
     <string name="margins">Ränder</string>
@@ -1226,7 +1227,7 @@
     <string name="song_display">Liedanzeige</string>
     <string name="song_doesnt_exist">Dieses Lied ist nicht auf dem Gerät. Wurde es gelöscht?</string>
     <string name="song_duration">Lieddauer</string>
-    <string name="song_features">Lied-Merkmale</string>
+    <string name="song_features">Details</string>
     <string name="song_features_warning">Diese Werte setzt man am besten über die eigenen Liedmerkmal-Optionen im Einstellungsmenü. Zuerst das Lied speichern. Die Werte lassen sich hier aber auch manuell bearbeiten.</string>
     <string name="song_files_separate">Lieddateien</string>
     <string name="song_index_debug">Liedindexierung debuggen</string>
@@ -1430,6 +1431,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">Tabulaturtext skalieren (Gitarre, Schlagzeug usw.)</string>
     <string name="tag">Tag</string>
+    <string name="edit_song_tab_tags">Tags</string>
     <string name="tag_add_remove">Hervorgehobene Lieder enthalten das gewählte Tag. Lied tippen, um das Tag hinzuzufügen oder zu entfernen.</string>
     <string name="tag_background">Tag-Hintergrund</string>
     <string name="tag_new">Hier tippen, um ein neues Tag anzulegen, das Liedern zugewiesen werden kann</string>

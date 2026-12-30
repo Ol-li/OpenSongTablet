@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Моноширинный шрифт</string>
     <string name="main_song_display">Основной экран песни</string>
     <string name="mainfoldername">ГЛАВНАЯ</string>
+    <string name="edit_song_tab_main">ГЛАВНАЯ</string>
     <string name="mandolin">Mандолина</string>
     <string name="manual">Руководство</string>
     <string name="margins">Поля</string>
@@ -1430,6 +1431,7 @@
     <string name="tab">Вкладка</string>
     <string name="tabs_scale">Текст вкладки гаммы (гитара, ударные и т.д.)</string>
     <string name="tag">Тэг</string>
+    <string name="edit_song_tab_tags">Тэг</string>
     <string name="tag_add_remove">Подсвеченные песни содержат выбранный тег. Нажмите на любую песню, чтобы добавить/удалить выбранный тег.</string>
     <string name="tag_background">Фон тегов</string>
     <string name="tag_new">Нажмите здесь, чтобы создать новый тег, который можно добавить к песням</string>

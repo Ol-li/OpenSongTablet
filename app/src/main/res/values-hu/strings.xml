@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Egyenletes betűtípus</string>
     <string name="main_song_display">Fő dal megjelenítése</string>
     <string name="mainfoldername">FŐBB</string>
+    <string name="edit_song_tab_main">FŐBB</string>
     <string name="mandolin">Mandolin</string>
     <string name="manual">Kézikönyv</string>
     <string name="margins">Margók</string>
@@ -1430,6 +1431,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">A lap szövegének méretezése (gitár, dob stb.)</string>
     <string name="tag">Címke</string>
+    <string name="edit_song_tab_tags">Címke</string>
     <string name="tag_add_remove">A kiemelt dalok tartalmazzák a kiválasztott címkét. Kattintson bármelyik dalra a kiválasztott címke hozzáadásához/eltávolításához.</string>
     <string name="tag_background">Tag háttér</string>
     <string name="tag_new">Kattintson ide egy új címke létrehozásához, amelyet hozzáadhat a dalokhoz</string>
