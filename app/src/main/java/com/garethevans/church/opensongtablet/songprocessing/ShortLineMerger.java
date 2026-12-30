@@ -40,6 +40,10 @@ public final class ShortLineMerger {
     public static final int OVERRIDE_FORCE_JOIN = 1;
     public static final int OVERRIDE_FORCE_SPLIT = 2;
 
+    public static final int JOIN_AVAILABLE = 0;
+    public static final int JOIN_TOO_LONG = 1;
+    public static final int JOIN_BLOCKED_BY_FORCED = 2;
+
     private ShortLineMerger() {}
 
     public static int clampMaxLength(int maxLength) {
@@ -234,7 +238,15 @@ public final class ShortLineMerger {
             if (fits && override != OVERRIDE_FORCE_SPLIT) {
                 take = pairScore(units.get(i), units.get(i + 1)).plus(best[i + 2]);
             }
-            if (override == OVERRIDE_FORCE_JOIN && fits) {
+            boolean nextForced = i + 2 < n
+                    && overrideOf(overrides, blockStartUnit + i + 1) == OVERRIDE_FORCE_JOIN
+                    && canMerge(units.get(i + 1), units.get(i + 2), maxLength);
+            // A forced join owns both of its units. An automatic neighbour join
+            // must give way, otherwise reconstruction would consume the unit first.
+            if (nextForced) {
+                best[i] = skip;
+                decision[i] = 0;
+            } else if (override == OVERRIDE_FORCE_JOIN && fits) {
                 best[i] = take;
                 decision[i] = 1;
             } else if (take != null && take.compareTo(skip) > 0) {
@@ -458,6 +470,36 @@ public final class ShortLineMerger {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether the user may join this boundary in the current preview.
+     * An automatic neighbour merge may be released. A user-forced neighbour merge
+     * or a pair longer than the maximum cannot.
+     */
+    public static int joinReason(SongPlan plan, int afterUnit) {
+        if (plan == null) {
+            return JOIN_BLOCKED_BY_FORCED;
+        }
+        Boundary boundary = plan.boundaryAfter(afterUnit);
+        if (boundary == null) {
+            return JOIN_BLOCKED_BY_FORCED;
+        }
+        if (boundary.joined) {
+            return JOIN_AVAILABLE;
+        }
+        if (!boundary.fits) {
+            return JOIN_TOO_LONG;
+        }
+        Boundary previous = plan.boundaryAfter(afterUnit - 1);
+        if (previous != null && previous.joined && previous.override == OVERRIDE_FORCE_JOIN) {
+            return JOIN_BLOCKED_BY_FORCED;
+        }
+        Boundary next = plan.boundaryAfter(afterUnit + 1);
+        if (next != null && next.joined && next.override == OVERRIDE_FORCE_JOIN) {
+            return JOIN_BLOCKED_BY_FORCED;
+        }
+        return JOIN_AVAILABLE;
     }
 
     static final class Unit {

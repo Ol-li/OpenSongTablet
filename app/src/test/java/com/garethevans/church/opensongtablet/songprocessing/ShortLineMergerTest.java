@@ -257,6 +257,47 @@ public class ShortLineMergerTest {
     }
 
     @Test
+    public void joinCanTakeOverAnAutomaticNeighbourMerge() {
+        String input = ""
+                + " Hi\n"
+                + " There\n"
+                + " Friend";
+        // Automatic pairing joins the first two short lines and leaves the third.
+        // Joining the second boundary must release that automatic merge.
+        java.util.Map<Integer, Integer> splitFirst = new java.util.HashMap<>();
+        splitFirst.put(0, ShortLineMerger.OVERRIDE_FORCE_SPLIT);
+        ShortLineMerger.SongPlan split = ShortLineMerger.plan(input, 60, splitFirst);
+        assertEquals(""
+                + " Hi\n"
+                + " There Friend", split.mergedLyrics);
+        assertEquals(ShortLineMerger.JOIN_AVAILABLE, ShortLineMerger.joinReason(split, 0));
+
+        java.util.Map<Integer, Integer> takeOver = new java.util.HashMap<>();
+        takeOver.put(0, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        assertEquals(""
+                + " Hi There\n"
+                + " Friend", ShortLineMerger.plan(input, 60, takeOver).mergedLyrics);
+    }
+
+    @Test
+    public void joinIsBlockedByAUserForcedNeighbourOrByLength() {
+        String input = ""
+                + " Hi\n"
+                + " There\n"
+                + " Friend";
+        java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
+        forced.put(1, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        ShortLineMerger.SongPlan plan = ShortLineMerger.plan(input, 60, forced);
+        assertEquals(ShortLineMerger.JOIN_BLOCKED_BY_FORCED, ShortLineMerger.joinReason(plan, 0));
+
+        String tooLong = ""
+                + " This first line is already quite long indeed\n"
+                + " And the second line is also long enough";
+        ShortLineMerger.SongPlan longPlan = ShortLineMerger.plan(tooLong, 20, null);
+        assertEquals(ShortLineMerger.JOIN_TOO_LONG, ShortLineMerger.joinReason(longPlan, 0));
+    }
+
+    @Test
     public void invalidForcedJoinIsDroppedWhenTheLimitShrinks() {
         String input = ""
                 + " 12345\n"

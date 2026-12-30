@@ -23,8 +23,11 @@ final class MergeShortLinesPreview {
 
     private MergeShortLinesPreview() {}
 
+    private static ShortLineMerger.SongPlan currentPlan;
+
     static void populate(Context context, LinearLayout rows, ShortLineMerger.SongPlan plan,
                          Typeface mono, ToggleListener listener) {
+        currentPlan = plan;
         rows.removeAllViews();
         rows.setGravity(Gravity.START);
         rows.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -100,19 +103,34 @@ final class MergeShortLinesPreview {
         if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
             chip.setBackgroundResource(ripple.resourceId);
         }
-        chip.setText(boundary.joined
-                ? context.getString(R.string.merge_short_lines_joined)
-                : context.getString(R.string.merge_short_lines_split));
-        chip.setContentDescription(chip.getText());
-        chip.setTag("mergePreviewToggle");
-        boolean canToggle = boundary.joined || boundary.fits;
+        int reason = boundary.joined
+                ? ShortLineMerger.JOIN_AVAILABLE
+                : ShortLineMerger.joinReason(currentPlan, boundary.afterUnit);
+        boolean canToggle = boundary.joined || reason == ShortLineMerger.JOIN_AVAILABLE;
+        String label;
+        if (boundary.joined) {
+            label = context.getString(R.string.merge_short_lines_joined);
+        } else if (reason == ShortLineMerger.JOIN_TOO_LONG) {
+            label = context.getString(R.string.merge_short_lines_join_too_long);
+        } else if (reason == ShortLineMerger.JOIN_BLOCKED_BY_FORCED) {
+            label = context.getString(R.string.merge_short_lines_join_blocked);
+        } else {
+            label = context.getString(R.string.merge_short_lines_split);
+        }
+        chip.setText(label);
+        chip.setContentDescription(label);
+        chip.setTag("mergePreviewToggle:" + boundary.afterUnit);
         chip.setEnabled(canToggle);
-        chip.setAlpha(canToggle ? 1f : 0.5f);
-        chip.setOnClickListener(v -> {
+        chip.setClickable(canToggle);
+        chip.setAlpha(canToggle ? 1f : 0.38f);
+        if (!canToggle) {
+            chip.setBackground(null);
+        }
+        chip.setOnClickListener(canToggle ? v -> {
             if (listener != null) {
                 listener.onToggle(boundary);
             }
-        });
+        } : null);
         return chip;
     }
 }
