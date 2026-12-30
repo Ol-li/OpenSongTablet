@@ -630,9 +630,9 @@
     <string name="index_songs_error">Es gab einen Fehler beim Aufbau Ihrer Suchdatenbank</string>
     <string name="index_songs_full">Voll</string>
     <string name="index_songs_full_info">Indizieren Sie jeden Song in Ihrem OpenSong/Songs-Ordner</string>
-    <string name="index_songs_info">Die Indizierung von Liedern ist erforderlich, wenn Sie Lieder außerhalb von OpenSongApp bearbeitet, erstellt oder gelöscht haben (einschließlich der Synchronisierung von Geräten) oder wenn es sich um eine Neuinstallation handelt.  Sie können dies überspringen, wenn sich nichts geändert hat, und den Bootvorgang beschleunigen.</string>
+    <string name="index_songs_info">Indexieren ist nötig, wenn Lieder außerhalb von OpenSongApp bearbeitet, erstellt oder gelöscht wurden (auch bei Gerätesync) oder nach einer Neuinstallation. Standard ist der Schnellindex: Er liest nur Lieder neu, deren Dateidatum oder Größe sich geändert hat. Wenn sich nichts geändert hat, kann das Indexieren übersprungen werden.</string>
     <string name="index_songs_quick">Schnell</string>
-    <string name="index_songs_quick_info">Nur Index-Songs, die sich seit der letzten Erstellung des Index geändert haben</string>
+    <string name="index_songs_quick_info">Nur Lieder neu einlesen, deren Dateidatum oder Größe sich seit dem letzten Index geändert hat</string>
     <string name="index_songs_rebuild">Song-Datenbank neu aufbauen</string>
     <string name="index_songs_start">Song-Datenbank aufbauen</string>
     <string name="index_songs_wait">Bitte warten Sie, bis die Songindizierung abgeschlossen ist</string>
