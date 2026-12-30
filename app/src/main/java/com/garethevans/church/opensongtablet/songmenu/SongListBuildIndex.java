@@ -135,6 +135,9 @@ public class SongListBuildIndex {
 
         addStringToLogIndex("\nBuilding the full index\n");
         Log.d(TAG,"fullIndex()");
+        // Refresh date and size for every song with one query per folder.
+        // New and deleted files are applied by buildBasicFromFiles() before this runs.
+        mainActivityInterface.getStorageAccess().listSongs(false);
         if (useableProgressText!=null) {
             useableProgressText.post(() -> {
                 if (useableProgressText!=null) {
@@ -172,6 +175,7 @@ public class SongListBuildIndex {
                     " FROM " + SQLite.TABLE_NAME + folderMatch;
 */
             String altquery = "SELECT " + SQLite.COLUMN_ID + ", " + SQLite.COLUMN_FOLDER + ", " + SQLite.COLUMN_FILENAME +
+                    ", " + SQLite.COLUMN_FILE_LAST_MODIFIED + ", " + SQLite.COLUMN_FILE_SIZE +
                     " FROM " + SQLite.TABLE_NAME;
             String[] altArgs = null;
             if (specificFolder != null) {
@@ -205,24 +209,34 @@ public class SongListBuildIndex {
                     int indexId = cursor.getColumnIndex(SQLite.COLUMN_ID);
                     int indexFolder = cursor.getColumnIndex(SQLite.COLUMN_FOLDER);
                     int indexFilename = cursor.getColumnIndex(SQLite.COLUMN_FILENAME);
+                    int indexFileModified = cursor.getColumnIndex(SQLite.COLUMN_FILE_LAST_MODIFIED);
+                    int indexFileSize = cursor.getColumnIndex(SQLite.COLUMN_FILE_SIZE);
 
                     if (indexId >= 0 && indexFolder >= 0 && indexFilename >= 0) {
                         mainActivityInterface.getIndexingSong().setId(cursor.getInt(indexId));
                         mainActivityInterface.getIndexingSong().setFolder(cursor.getString(indexFolder));
                         mainActivityInterface.getIndexingSong().setFilename(cursor.getString(indexFilename));
 
+                        Long storedModified = null;
+                        Long storedSize = null;
+                        if (indexFileModified >= 0 && !cursor.isNull(indexFileModified)) {
+                            storedModified = cursor.getLong(indexFileModified);
+                        }
+                        if (indexFileSize >= 0 && !cursor.isNull(indexFileSize)) {
+                            storedSize = cursor.getLong(indexFileSize);
+                        }
+                        SongFileMeta currentMeta = mainActivityInterface.getStorageAccess().getSongFileMeta(
+                                mainActivityInterface.getIndexingSong().getFolder(),
+                                mainActivityInterface.getIndexingSong().getFilename());
+
                         String songinfo = "";
                         // Now we have the info to open the file and extract what we need
                         if (!mainActivityInterface.getIndexingSong().getFilename().isEmpty()) {
-                            // Get the uri, utf and inputStream for the file
-                            Uri uri = mainActivityInterface.getStorageAccess().getUriForItem("Songs",
-                                    mainActivityInterface.getIndexingSong().getFolder(),
-                                    mainActivityInterface.getIndexingSong().getFilename());
-                            String utf = mainActivityInterface.getStorageAccess().getUTFEncoding(uri);
+                            // Check if we need to index. Unchanged files are not opened.
+                            boolean needToUpdate = SongIndexChangeDetector.needsReindex(
+                                    fullIndexRequired, storedModified, storedSize, currentMeta);
 
-                            // Check if we need to index
-                            boolean needToUpdate = fullIndexRequired || mainActivityInterface.getStorageAccess().checkModifiedDate(uri);
-
+                            Uri uri = null;
                             // Now try to get the file as an XML.  If it encounters an error, it is treated in the catch statements
                             // We only do this if we either need to update (newer than last database), or fullIndexing
                             // Both are caught now by the needToUpdate boolean
@@ -233,16 +247,25 @@ public class SongListBuildIndex {
                                     // Assume XML for now!
                                     mainActivityInterface.getIndexingSong().setFiletype("XML");
 
+                                    uri = mainActivityInterface.getStorageAccess().getUriForItem("Songs",
+                                            mainActivityInterface.getIndexingSong().getFolder(),
+                                            mainActivityInterface.getIndexingSong().getFilename());
+                                    String utf = mainActivityInterface.getStorageAccess().getUTFEncoding(uri);
                                     mainActivityInterface.getLoadSong().readFileAsXML(mainActivityInterface.getIndexingSong(), "Songs",
-                                            uri, utf);
+                                            uri, utf, true);
                                     songinfo = songinfo + "XML file read correctly";
 
                                 } catch (Exception e) {
                                     // OK, so this wasn't an XML file.  Try to extract as something else
                                     songinfo = songinfo + "Not XML file";
+                                    if (uri == null) {
+                                        uri = mainActivityInterface.getStorageAccess().getUriForItem("Songs",
+                                                mainActivityInterface.getIndexingSong().getFolder(),
+                                                mainActivityInterface.getIndexingSong().getFilename());
+                                    }
                                     mainActivityInterface.setIndexingSong(tryToFixSong(mainActivityInterface.getIndexingSong(), uri));
                                 }
-                            } else if (needToUpdate || fullIndexRequired) {
+                            } else if (needToUpdate) {
                                 // Look for data in the nonopensong persistent database import
                                 Song nonOpenSongSong = mainActivityInterface.getNonOpenSongSQLiteHelper().getSpecificSong(mainActivityInterface.getIndexingSong().getFolder(), mainActivityInterface.getIndexingSong().getFilename());
                                 mainActivityInterface.setIndexingSong(nonOpenSongSong);
@@ -261,7 +284,11 @@ public class SongListBuildIndex {
                                 }
                             }
 
-                            if (needToUpdate || fullIndexRequired) {
+                            if (needToUpdate) {
+                                if (currentMeta != null) {
+                                    mainActivityInterface.getIndexingSong().setFileLastModified(currentMeta.lastModified);
+                                    mainActivityInterface.getIndexingSong().setFileSize(currentMeta.size);
+                                }
                                 // Only check this until we find a song (or if we are actually fixing them)
                                 if (!needToSaveAgain || checkForUUIDLastMod) {
                                     boolean newUUID = false;
