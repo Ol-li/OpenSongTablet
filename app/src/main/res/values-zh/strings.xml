@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">等宽字体</string>
     <string name="main_song_display">主曲显示</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">MAIN</string>
     <string name="mandolin">曼多林</string>
     <string name="manual">手动的</string>
     <string name="margins">边距</string>
@@ -1430,6 +1431,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">音阶选项卡文本（吉他、鼓等）</string>
     <string name="tag">标签</string>
+    <string name="edit_song_tab_tags">标签</string>
     <string name="tag_add_remove">突出显示的歌曲包含所选标签。单击任何歌曲以添加/删除所选标签。</string>
     <string name="tag_background">标签背景</string>
     <string name="tag_new">单击此处创建一个新标签，您可以将其添加到歌曲中</string>

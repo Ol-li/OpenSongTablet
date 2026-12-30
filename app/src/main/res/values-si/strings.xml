@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">ඒකඅවකාශ අකුරු</string>
     <string name="main_song_display">ප්රධාන ගීත සංදර්ශකය</string>
     <string name="mainfoldername">ප්රධාන</string>
+    <string name="edit_song_tab_main">ප්රධාන</string>
     <string name="mandolin">මැන්ඩලින්</string>
     <string name="manual">අත්පොත</string>
     <string name="margins">මායිම්</string>
@@ -1430,6 +1431,7 @@
     <string name="tab">ටැබ්</string>
     <string name="tabs_scale">පරිමාණ ටැබ් පෙළ (ගිටාර්, බෙර, ආදිය)</string>
     <string name="tag">ටැග් කරන්න</string>
+    <string name="edit_song_tab_tags">ටැග් කරන්න</string>
     <string name="tag_add_remove">උද්දීපනය කරන ලද ගීතවල තෝරාගත් ටැගය අඩංගු වේ.  තෝරාගත් ටැගය එක් කිරීමට/ඉවත් කිරීමට ඕනෑම ගීතයක් මත ක්ලික් කරන්න.</string>
     <string name="tag_background">ටැග් පසුබිම</string>
     <string name="tag_new">ඔබට ගීතවලට එක් කළ හැකි නව ටැගයක් සෑදීමට මෙතැන ක්ලික් කරන්න</string>

@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Моноширинний шрифт</string>
     <string name="main_song_display">Основний дисплей пісні</string>
     <string name="mainfoldername">ГОЛОВНА</string>
+    <string name="edit_song_tab_main">ГОЛОВНА</string>
     <string name="mandolin">Mандоліна</string>
     <string name="manual">Інструкція</string>
     <string name="margins">Поля</string>
@@ -1430,6 +1431,7 @@
     <string name="tab">вкладка</string>
     <string name="tabs_scale">Текст табуляції звукоряду (гітара, барабани тощо)</string>
     <string name="tag">Тег</string>
+    <string name="edit_song_tab_tags">Тег</string>
     <string name="tag_add_remove">Виділені пісні містять вибраний тег. Натисніть будь-яку пісню, щоб додати/видалити вибраний тег.</string>
     <string name="tag_background">Фон тегів</string>
     <string name="tag_new">Натисніть тут, щоб створити новий тег, який можна додати до пісень</string>

@@ -899,6 +899,7 @@
     <string name="lyrics_monospace_font">Monospace font</string>
     <string name="main_song_display">Main song display</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">Main</string>
     <string name="mandolin">Mandolin</string>
     <string name="manual">Manual</string>
     <string name="margins">Margins</string>
@@ -1628,6 +1629,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">Scale tab text (guitar, drums, etc.)</string>
     <string name="tag">Tag</string>
+    <string name="edit_song_tab_tags">Tags</string>
     <string name="tag_add_remove">Highlighted songs contain the chosen tag.  Click on any song to add/remove the chosen tag.</string>
     <string name="tag_background">Tag background</string>
     <string name="tag_new">Click here to create a new tag that you can add to songs</string>
