@@ -761,8 +761,8 @@
     <string name="merge_short_lines_scope_all">Es wird das ganze Lied bearbeitet.</string>
     <string name="merge_short_lines_scope_selection">Es wird nur der markierte Bereich bearbeitet.</string>
     <string name="merge_short_lines_toggle_hint">Tippe zwischen zwei Zeilen, um sie zu verbinden oder zu trennen.</string>
-    <string name="merge_short_lines_joined">Verbunden — tippen zum Trennen</string>
-    <string name="merge_short_lines_split">Getrennt — tippen zum Verbinden</string>
+    <string name="merge_short_lines_joined">⊖ trennen</string>
+    <string name="merge_short_lines_split">⊕ verbinden</string>
     <string name="menu_song_info">Mit dieser Schaltfläche Lieder anzeigen und verwalten</string>
     <string name="menu_song_order">Wie sollen Lieder im Menü aufgelistet werden?</string>
     <string name="merged_text_file">Zusammengeführte Textdatei</string>
