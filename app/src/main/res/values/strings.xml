@@ -938,6 +938,8 @@
     <string name="merge_short_lines_toggle_hint">Tap between two lines to join or split them.</string>
     <string name="merge_short_lines_joined">⊖ split</string>
     <string name="merge_short_lines_split">⊕ join</string>
+    <string name="merge_short_lines_join_too_long">⊕ join (too long)</string>
+    <string name="merge_short_lines_join_blocked">⊕ join (neighbour already joined)</string>
     <string name="menu_song_info">Use this button view and manage your songs</string>
     <string name="menu_song_order">How should songs be listed in the menu?</string>
     <string name="merged_text_file">Merged text file</string>
