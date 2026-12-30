@@ -1026,6 +1026,7 @@
     <string name="presentation">הַצָגָה</string>
     <string name="presentation_mode_info">שלוט על התצוגה למקרן</string>
     <string name="presentation_order">סדר ההצגה</string>
+    <string name="presentation_order_short">סדר ההצגה</string>
     <string name="presentation_order_info">סדר הצגת השירים מוצג למטה. ניתן לגרור פריטים כדי לשנות את הסדר ולהחליק כדי להסיר.</string>
     <string name="presentation_order_use">אם קיים סדר הצגה עבור השיר, השתמשו בזה כדי ליצור את התצוגה</string>
     <string name="presenter">מַגִישׁ</string>

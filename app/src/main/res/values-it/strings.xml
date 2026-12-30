@@ -1025,6 +1025,7 @@
     <string name="presentation">Presentazione</string>
     <string name="presentation_mode_info">Mostra il contenuto dello schermo tramite un proiettore</string>
     <string name="presentation_order">Ordine di presentazione</string>
+    <string name="presentation_order_short">Ordine di presentazione</string>
     <string name="presentation_order_info">L\'ordine di presentazione del brano è mostrato di seguito. Puoi trascinare gli elementi per riordinare l\'ordine e scorrere a lato per rimuoverli.</string>
     <string name="presentation_order_use">Se esiste un ordine di presentazione per il brano, verrà utilizzato per riempire lo schermo</string>
     <string name="presenter">Presentatore</string>

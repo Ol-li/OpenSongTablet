@@ -1220,6 +1220,7 @@
     <string name="presentation">Presentation</string>
     <string name="presentation_mode_info">Control the display to a projector</string>
     <string name="presentation_order">Presentation order</string>
+    <string name="presentation_order_short">Presentation order</string>
     <string name="presentation_order_info">The song presentation order is shown below.  You can drag items to rearrange the order and swipe to remove.</string>
     <string name="presentation_order_use">If presentation order exists for the song, use this to create the display</string>
     <string name="presenter">Presenter</string>

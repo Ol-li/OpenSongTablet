@@ -1025,6 +1025,7 @@
     <string name="presentation">Prezentace</string>
     <string name="presentation_mode_info">Ovládejte zobrazení na projektoru</string>
     <string name="presentation_order">Objednávka prezentace</string>
+    <string name="presentation_order_short">Objednávka prezentace</string>
     <string name="presentation_order_info">Pořadí prezentace skladeb je uvedeno níže. Přetažením položek můžete změnit pořadí a přejetím prstem odstranit.</string>
     <string name="presentation_order_use">Pokud pro skladbu existuje pořadí prezentace, použijte toto k vytvoření zobrazení</string>
     <string name="presenter">Přednášející</string>

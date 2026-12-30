@@ -1025,6 +1025,7 @@
     <string name="presentation">Презентация</string>
     <string name="presentation_mode_info">Управление вывода на проектор</string>
     <string name="presentation_order">Порядок презентации</string>
+    <string name="presentation_order_short">Порядок презентации</string>
     <string name="presentation_order_info">Порядок показа (презентации) разделов в песне показан ниже. Вы можете перетаскивать элементы, чтобы изменить порядок, и смахивать их, чтобы удалить</string>
     <string name="presentation_order_use">Если для песни задан порядок презентации, используйте его же для настройки порядка отображения</string>
     <string name="presenter">Ведущий</string>

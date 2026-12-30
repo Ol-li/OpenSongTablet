@@ -1025,6 +1025,7 @@
     <string name="presentation">Apresentação</string>
     <string name="presentation_mode_info">Controlar a exibição para um projetor</string>
     <string name="presentation_order">Ordem de apresentação</string>
+    <string name="presentation_order_short">Ordem de apresentação</string>
     <string name="presentation_order_info">A ordem de apresentação das músicas é mostrada abaixo. Você pode arrastar itens para reorganizar o pedido e deslizar para remover.</string>
     <string name="presentation_order_use">Se houver ordem de apresentação para a música, use-a para criar a exibição</string>
     <string name="presenter">Apresentador</string>

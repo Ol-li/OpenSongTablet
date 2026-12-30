@@ -1025,6 +1025,7 @@
     <string name="presentation">Presentation</string>
     <string name="presentation_mode_info">Styr skärmen till en projektor</string>
     <string name="presentation_order">Presentationsorder</string>
+    <string name="presentation_order_short">Presentationsorder</string>
     <string name="presentation_order_info">Låtpresentationsordningen visas nedan. Du kan dra objekt för att ändra ordningen och svepa för att ta bort.</string>
     <string name="presentation_order_use">Om det finns presentationsordning för låten, använd denna för att skapa displayen</string>
     <string name="presenter">Presentatör</string>

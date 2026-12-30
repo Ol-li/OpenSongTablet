@@ -1025,6 +1025,7 @@
     <string name="presentation">Előadás</string>
     <string name="presentation_mode_info">Vezérelje a kijelzőt egy kivetítőhöz</string>
     <string name="presentation_order">Bemutatása érdekében,</string>
+    <string name="presentation_order_short">Bemutatása érdekében,</string>
     <string name="presentation_order_info">A dal bemutatási sorrendje lent látható. Az elemek húzásával átrendezheti a sorrendet, és húzással távolíthatja el.</string>
     <string name="presentation_order_use">Ha létezik bemutatási sorrend a dalhoz, használja ezt a megjelenítés létrehozásához</string>
     <string name="presenter">Bemutató</string>

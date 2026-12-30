@@ -1025,6 +1025,7 @@
     <string name="presentation">推介会</string>
     <string name="presentation_mode_info">控制显示器到投影仪</string>
     <string name="presentation_order">为了演示</string>
+    <string name="presentation_order_short">为了演示</string>
     <string name="presentation_order_info">歌曲呈现顺序如下所示。 您可以拖动项目以重新排列顺序并滑动以删除。</string>
     <string name="presentation_order_use">如果歌曲存在演示顺序，则使用它来创建显示</string>
     <string name="presenter">主持人</string>

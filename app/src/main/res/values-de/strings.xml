@@ -494,7 +494,7 @@
     <string name="filter_by_folder">Diese Schaltfläche fügt einen Ordnerfilter für die Liedliste hinzu. Ausschalten entfernt den Filter.</string>
     <string name="filter_by_key">Diese Schaltfläche fügt einen Tonartfilter für die Liedliste hinzu</string>
     <string name="filter_by_tag">Diese Schaltfläche fügt einen Tag-Filter für die Liedliste hinzu</string>
-    <string name="filter_by_this_value">Weiter nach diesem Wert filtern. Durchsucht Titel, Dateinamen, Liedtext, Liednummern und Benutzerfelder</string>
+    <string name="filter_by_this_value">Weiter nach diesem Wert filtern. Durchsucht Titel, Dateinamen, Liedtext, Liednummern und eigene Felder</string>
     <string name="filter_by_title">Nach Liedtitel suchen</string>
     <string name="filter_entry">Füge jeden Filter in einer neuen Zeile hinzu.</string>
     <string name="filter_info">Abschnitte lassen sich mit Präfixen filtern. Mit dem Filter „Gitarre“ werden alle Abschnitte mit diesem Präfix gefiltert, z. B. [*Gitarre:Instrumental]</string>
@@ -1025,6 +1025,7 @@
     <string name="presentation">Präsentation</string>
     <string name="presentation_mode_info">Anzeige auf einem Projektor steuern</string>
     <string name="presentation_order">Präsentationsreihenfolge</string>
+    <string name="presentation_order_short">Reihenfolge</string>
     <string name="presentation_order_info">Die Präsentationsreihenfolge steht unten. Einträge ziehen zum Umsortieren, wischen zum Entfernen.</string>
     <string name="presentation_order_use">Wenn für das Lied eine Präsentationsreihenfolge existiert, diese für die Anzeige verwenden</string>
     <string name="presenter">Präsentation</string>
@@ -1507,9 +1508,9 @@
     <string name="use_default">Standardwerte verwenden</string>
     <string name="used_by_permision">Mit Genehmigung verwendet</string>
     <string name="user">Benutzer</string>
-    <string name="user_1">Benutzer 1</string>
-    <string name="user_2">Benutzer 2</string>
-    <string name="user_3">Benutzer 3</string>
+    <string name="user_1">Eigenes Feld 1</string>
+    <string name="user_2">Eigenes Feld 2</string>
+    <string name="user_3">Eigenes Feld 3</string>
     <string name="user_guide">Benutzerhandbuch</string>
     <string name="utilities">Werkzeuge</string>
     <string name="utilities_info">Weitere Werkzeuge für Musiker</string>
