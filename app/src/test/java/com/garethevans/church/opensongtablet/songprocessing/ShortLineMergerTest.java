@@ -159,7 +159,7 @@ public class ShortLineMergerTest {
     }
 
     @Test
-    public void pairingIsAlwaysOneTwoThenThreeFour() {
+    public void pairingPrefersTheMostMerges() {
         String input = ""
                 + " One\n"
                 + " Two\n"
@@ -168,6 +168,89 @@ public class ShortLineMergerTest {
         assertEquals(""
                 + " One Two\n"
                 + " Three Four", ShortLineMerger.merge(input, 60));
+    }
+
+    @Test
+    public void mergesSecondAndThirdWhenFirstPairIsTooLong() {
+        String input = ""
+                + " AAAAAAAAAAAAAAAAAAAA\n"
+                + " BBBB\n"
+                + " CCCC";
+        // 20+1+4 = 25 fits, 4+1+4 = 9 fits, but 1+2 leaves only one merge and 2+3 also one.
+        // Use a max that lets 2+3 fit and 1+2 not: 20+1+4=25, so max 24 blocks 1+2.
+        String merged = ShortLineMerger.merge(input, 24);
+        assertEquals(""
+                + " AAAAAAAAAAAAAAAAAAAA\n"
+                + " BBBB CCCC", merged);
+    }
+
+    @Test
+    public void punctuationPrefersNotCrossingASentenceEnd() {
+        String input = ""
+                + " Hello.\n"
+                + " World\n"
+                + " Again";
+        // Both 1+2 and 2+3 are one merge. Prefer 2+3 because "Hello." ends a sentence.
+        assertEquals(""
+                + " Hello.\n"
+                + " World Again", ShortLineMerger.merge(input, 60));
+        assertEquals(0, ShortLineMerger.punctuationScore(" Hello.\""));
+        assertEquals(2, ShortLineMerger.punctuationScore(" Hello,"));
+        assertEquals(1, ShortLineMerger.punctuationScore(" Hello"));
+    }
+
+    @Test
+    public void sentenceEndMergeStillWinsWhenItAllowsMoreMerges() {
+        String input = ""
+                + " Hello.\n"
+                + " World\n"
+                + " Again\n"
+                + " More";
+        // 1+2 and 3+4 = 2 merges, better than only 2+3.
+        assertEquals(""
+                + " Hello. World\n"
+                + " Again More", ShortLineMerger.merge(input, 60));
+    }
+
+    @Test
+    public void forcedSplitAndJoinOverrideTheAutomaticPairs() {
+        String input = ""
+                + " One\n"
+                + " Two\n"
+                + " Three";
+        java.util.Map<Integer, Integer> splitFirst = new java.util.HashMap<>();
+        splitFirst.put(0, ShortLineMerger.OVERRIDE_FORCE_SPLIT);
+        assertEquals(""
+                + " One\n"
+                + " Two Three", ShortLineMerger.plan(input, 60, splitFirst).mergedLyrics);
+
+        java.util.Map<Integer, Integer> joinSecond = new java.util.HashMap<>();
+        joinSecond.put(0, ShortLineMerger.OVERRIDE_FORCE_SPLIT);
+        joinSecond.put(1, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        assertEquals(""
+                + " One\n"
+                + " Two Three", ShortLineMerger.plan(input, 60, joinSecond).mergedLyrics);
+
+        java.util.Map<Integer, Integer> keepFirst = new java.util.HashMap<>();
+        keepFirst.put(0, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        keepFirst.put(1, ShortLineMerger.OVERRIDE_FORCE_SPLIT);
+        assertEquals(""
+                + " One Two\n"
+                + " Three", ShortLineMerger.plan(input, 60, keepFirst).mergedLyrics);
+    }
+
+    @Test
+    public void invalidForcedJoinIsDroppedWhenTheLimitShrinks() {
+        String input = ""
+                + " 12345\n"
+                + " 12345";
+        java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
+        forced.put(0, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        java.util.Map<Integer, Integer> kept = ShortLineMerger.keepValidOverrides(
+                input, 0, 0, 10, forced);
+        assertTrue(kept.isEmpty());
+        kept = ShortLineMerger.keepValidOverrides(input, 0, 0, 11, forced);
+        assertEquals(Integer.valueOf(ShortLineMerger.OVERRIDE_FORCE_JOIN), kept.get(0));
     }
 
     @Test
