@@ -936,8 +936,8 @@
     <string name="merge_short_lines_scope_all">The whole song will be processed.</string>
     <string name="merge_short_lines_scope_selection">Only the selected text will be processed.</string>
     <string name="merge_short_lines_toggle_hint">Tap between two lines to join or split them.</string>
-    <string name="merge_short_lines_joined">Joined — tap to split</string>
-    <string name="merge_short_lines_split">Separate — tap to join</string>
+    <string name="merge_short_lines_joined">⊖ split</string>
+    <string name="merge_short_lines_split">⊕ join</string>
     <string name="menu_song_info">Use this button view and manage your songs</string>
     <string name="menu_song_order">How should songs be listed in the menu?</string>
     <string name="merged_text_file">Merged text file</string>

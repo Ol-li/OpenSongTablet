@@ -5,18 +5,15 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.customviews.BottomSheetCommon;
-import com.garethevans.church.opensongtablet.customviews.MyMaterialSimpleTextView;
 import com.garethevans.church.opensongtablet.databinding.BottomSheetMergeShortLinesBinding;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 
@@ -154,8 +151,13 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
         renderPreview(songPlan);
         boolean changed = previewEditorLyrics != null && !previewEditorLyrics.equals(editorLyrics);
         myView.applyMerge.setEnabled(changed);
-        myView.previewHorizontalScroll.scrollTo(0, 0);
-        myView.previewVerticalScroll.scrollTo(0, 0);
+        myView.previewHorizontalScroll.post(() -> {
+            if (myView != null) {
+                myView.previewHorizontalScroll.scrollTo(0, 0);
+                myView.previewHorizontalScroll.fullScroll(View.FOCUS_LEFT);
+                myView.previewVerticalScroll.scrollTo(0, 0);
+            }
+        });
     }
 
     private int planStart() {
@@ -167,59 +169,10 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
     }
 
     private void renderPreview(ShortLineMerger.SongPlan songPlan) {
-        LinearLayout rows = myView.previewRows;
-        rows.removeAllViews();
         if (getContext() == null) {
             return;
         }
-        if (songPlan.items.isEmpty()) {
-            rows.addView(lineView(getString(R.string.merge_short_lines_none)));
-            return;
-        }
-        int boundaryIndex = 0;
-        for (int i = 0; i < songPlan.items.size(); i++) {
-            ShortLineMerger.PreviewItem item = songPlan.items.get(i);
-            rows.addView(lineView(item.text));
-            if (!item.raw && boundaryIndex < songPlan.boundaries.size()) {
-                ShortLineMerger.Boundary boundary = songPlan.boundaries.get(boundaryIndex);
-                int lastUnit = item.merged ? item.unitIndex + 1 : item.unitIndex;
-                if (boundary.afterUnit == lastUnit) {
-                    rows.addView(toggleView(boundary));
-                    boundaryIndex++;
-                }
-            }
-        }
-    }
-
-    private MyMaterialSimpleTextView lineView(String text) {
-        MyMaterialSimpleTextView view = new MyMaterialSimpleTextView(requireContext());
-        view.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        view.setGravity(Gravity.START);
-        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        view.setHorizontallyScrolling(true);
-        view.setTypeface(mono);
-        view.setText(text);
-        return view;
-    }
-
-    private MyMaterialSimpleTextView toggleView(final ShortLineMerger.Boundary boundary) {
-        MyMaterialSimpleTextView chip = new MyMaterialSimpleTextView(requireContext());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = 4;
-        params.bottomMargin = 4;
-        chip.setLayoutParams(params);
-        chip.setGravity(Gravity.START);
-        chip.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        chip.setPadding(16, 8, 16, 8);
-        chip.setText(boundary.joined
-                ? getString(R.string.merge_short_lines_joined)
-                : getString(R.string.merge_short_lines_split));
-        boolean canToggle = boundary.joined || boundary.fits;
-        chip.setEnabled(canToggle);
-        chip.setAlpha(canToggle ? 1f : 0.5f);
-        chip.setOnClickListener(v -> {
+        MergeShortLinesPreview.populate(requireContext(), myView.previewRows, songPlan, mono, boundary -> {
             if (boundary.joined) {
                 overrides.put(boundary.afterUnit, ShortLineMerger.OVERRIDE_FORCE_SPLIT);
             } else if (boundary.fits) {
@@ -227,7 +180,6 @@ public class MergeShortLinesBottomSheet extends BottomSheetCommon {
             }
             refreshPreview();
         });
-        return chip;
     }
 
     private int readMaxLength() {
