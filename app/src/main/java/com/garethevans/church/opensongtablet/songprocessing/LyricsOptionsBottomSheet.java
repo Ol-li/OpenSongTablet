@@ -227,6 +227,13 @@ public class LyricsOptionsBottomSheet extends BottomSheetCommon {
             this.dismiss();
         });
 
+        myView.mergeShortLines.setOnClickListener(v -> {
+            if (openingFragment!=null) {
+                openingFragment.showMergeShortLines();
+            }
+            this.dismiss();
+        });
+
     }
 
 

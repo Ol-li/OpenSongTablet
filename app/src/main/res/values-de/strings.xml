@@ -753,6 +753,13 @@
     <string name="menu_settings">Menüeinstellungen</string>
     <string name="menu_settings_description">Einstellungen für Lied-/Setlist-Menü ändern</string>
     <string name="menu_showcase_info">Menü öffnen, um Lieder und Setlists anzuzeigen und zu verwalten</string>
+    <string name="merge_short_lines">Kurze Zeilen zusammenfassen</string>
+    <string name="merge_short_lines_info">Fasst aufeinanderfolgende kurze Liedtextzeilen zusammen. Die Akkorde bleiben über denselben Silben. Prüfe zuerst die Vorschau.</string>
+    <string name="merge_short_lines_max_length">Höchstlänge</string>
+    <string name="merge_short_lines_max_length_info">Zwei Zeilen werden nur zusammengefasst, wenn sie zusammen mit dem Leerzeichen diese Länge nicht überschreiten. Du kannst den Wert hier ändern.</string>
+    <string name="merge_short_lines_none">Es gibt keine kurzen Zeilen, die zusammengefasst werden können.</string>
+    <string name="merge_short_lines_scope_all">Es wird das ganze Lied bearbeitet.</string>
+    <string name="merge_short_lines_scope_selection">Es wird nur der markierte Bereich bearbeitet.</string>
     <string name="menu_song_info">Mit dieser Schaltfläche Lieder anzeigen und verwalten</string>
     <string name="menu_song_order">Wie sollen Lieder im Menü aufgelistet werden?</string>
     <string name="merged_text_file">Zusammengeführte Textdatei</string>

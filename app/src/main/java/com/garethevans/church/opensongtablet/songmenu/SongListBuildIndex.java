@@ -254,6 +254,7 @@ public class SongListBuildIndex {
                                 detectedType = mainActivityInterface.getStorageAccess().resolveFileType(filenameForType, uri);
                                 binarySong = com.garethevans.church.opensongtablet.filemanagement.SongContentType.isBinarySongType(detectedType);
                             }
+
                             // Now try to get the file as an XML.  If it encounters an error, it is treated in the catch statements
                             // We only do this if we either need to update (newer than last database), or fullIndexing
                             // Both are caught now by the needToUpdate boolean
@@ -313,6 +314,7 @@ public class SongListBuildIndex {
                                     mainActivityInterface.getIndexingSong().setFileLastModified(currentMeta.lastModified);
                                     mainActivityInterface.getIndexingSong().setFileSize(currentMeta.size);
                                 }
+
                                 // Only check this until we find a song (or if we are actually fixing them)
                                 if (!needToSaveAgain || checkForUUIDLastMod) {
                                     boolean newUUID = false;
