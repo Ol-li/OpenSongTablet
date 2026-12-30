@@ -37,8 +37,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="4dp"
-            android:paddingBottom="8dp"
+            android:paddingBottom="4dp"
             android:text="@string/merge_short_lines_max_length_info" />
+
+        <com.garethevans.church.opensongtablet.customviews.MyMaterialSimpleTextView
+            android:id="@+id/toggleHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="8dp"
+            android:text="@string/merge_short_lines_toggle_hint" />
 
         <com.garethevans.church.opensongtablet.customviews.MyMaterialSimpleTextView
             android:id="@+id/previewLabel"
@@ -64,19 +71,14 @@
             android:fillViewport="false"
             android:scrollbars="horizontal">
 
-            <com.garethevans.church.opensongtablet.customviews.MyMaterialSimpleTextView
-                android:id="@+id/previewText"
+            <LinearLayout
+                android:id="@+id/previewRows"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:fontFamily="monospace"
                 android:gravity="start"
+                android:orientation="vertical"
                 android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:scrollHorizontally="true"
-                android:textAlignment="viewStart"
-                android:textIsSelectable="false"
-                android:typeface="monospace" />
+                android:paddingBottom="8dp" />
         </HorizontalScrollView>
     </androidx.core.widget.NestedScrollView>
 

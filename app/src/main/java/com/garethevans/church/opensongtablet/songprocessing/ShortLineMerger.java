@@ -1,12 +1,33 @@
 package com.garethevans.church.opensongtablet.songprocessing;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Joins consecutive short lyric lines in OpenSong format.
  * Chord lines start with '.', lyric lines start with a space, and columns stay aligned
  * so each chord remains over the same syllable.
+ *
+ * Pairing inside a block uses dynamic programming over adjacent units. A unit is a
+ * chord+lyric pair or a lyric-only line. Only two units may be joined; a merged line
+ * is never joined again.
+ *
+ * Score, compared lexicographically (higher is better):
+ * 1. Number of merges. This stays the primary objective, so a join after a sentence
+ *    end is taken only when it does not reduce the number of merges.
+ * 2. Punctuation score of the chosen pairs. A first line that ends with a comma
+ *    scores 2, a first line with no sentence punctuation scores 1, and a first line
+ *    that ends with . ! ? : ; scores 0. Closing quotes and brackets after that
+ *    punctuation are ignored. Sentence-end joins are allowed, just ranked lower.
+ * 3. Balance: the negative sum of absolute lyric-length differences of the chosen
+ *    pairs, so equally good pairings prefer more even line lengths.
+ *
+ * Manual overrides: FORCE_JOIN consumes both units when the pair still fits the
+ * maximum length. FORCE_SPLIT forbids that boundary. Remaining free boundaries are
+ * filled by the same DP.
  */
 public final class ShortLineMerger {
 
@@ -14,6 +35,10 @@ public final class ShortLineMerger {
     public static final int MIN_MAX_LENGTH = 10;
     public static final int MAX_MAX_LENGTH = 200;
     public static final String SEPARATOR = " ";
+
+    public static final int OVERRIDE_AUTO = 0;
+    public static final int OVERRIDE_FORCE_JOIN = 1;
+    public static final int OVERRIDE_FORCE_SPLIT = 2;
 
     private ShortLineMerger() {}
 
@@ -28,10 +53,7 @@ public final class ShortLineMerger {
     }
 
     public static String merge(String lyrics, int maxLength) {
-        if (lyrics == null || lyrics.isEmpty()) {
-            return lyrics == null ? "" : lyrics;
-        }
-        return mergeLines(lyrics, clampMaxLength(maxLength));
+        return plan(lyrics, maxLength, null).mergedLyrics;
     }
 
     /**
@@ -39,8 +61,20 @@ public final class ShortLineMerger {
      * when that range is a real selection. The range is expanded to whole lines.
      */
     public static String merge(String lyrics, int start, int end, int maxLength) {
+        return plan(lyrics, start, end, maxLength, null).mergedLyrics;
+    }
+
+    public static SongPlan plan(String lyrics, int maxLength, Map<Integer, Integer> overrides) {
         if (lyrics == null || lyrics.isEmpty()) {
-            return lyrics == null ? "" : lyrics;
+            return SongPlan.empty(lyrics == null ? "" : lyrics);
+        }
+        return planLines(lyrics, clampMaxLength(maxLength), overrides);
+    }
+
+    public static SongPlan plan(String lyrics, int start, int end, int maxLength,
+                                Map<Integer, Integer> overrides) {
+        if (lyrics == null || lyrics.isEmpty()) {
+            return SongPlan.empty(lyrics == null ? "" : lyrics);
         }
         int limit = clampMaxLength(maxLength);
         int length = lyrics.length();
@@ -52,7 +86,7 @@ public final class ShortLineMerger {
             to = swap;
         }
         if (from == to) {
-            return mergeLines(lyrics, limit);
+            return planLines(lyrics, limit, overrides);
         }
         int lineStart = from == 0 ? 0 : lyrics.lastIndexOf('\n', from - 1) + 1;
         int lineEnd;
@@ -66,16 +100,42 @@ public final class ShortLineMerger {
         String selected = lyrics.substring(lineStart, lineEnd);
         String suffix = lyrics.substring(lineEnd);
         boolean selectedEndsWithNewline = selected.endsWith("\n");
-        String mergedSelected = mergeLines(
+        SongPlan selectedPlan = planLines(
                 selectedEndsWithNewline ? selected.substring(0, selected.length() - 1) : selected,
-                limit);
+                limit, overrides);
+        String mergedSelected = selectedPlan.mergedLyrics;
         if (selectedEndsWithNewline) {
             mergedSelected = mergedSelected + "\n";
         }
-        return prefix + mergedSelected + suffix;
+        return new SongPlan(prefix + mergedSelected + suffix, selectedPlan.items, selectedPlan.boundaries);
     }
 
-    static String mergeLines(String lyrics, int maxLength) {
+    /**
+     * Drop forced joins that no longer fit after the maximum length changes.
+     * Forced splits stay in place.
+     */
+    public static Map<Integer, Integer> keepValidOverrides(String lyrics, int start, int end,
+                                                           int maxLength,
+                                                           Map<Integer, Integer> overrides) {
+        Map<Integer, Integer> kept = new HashMap<>();
+        if (overrides == null || overrides.isEmpty()) {
+            return kept;
+        }
+        SongPlan plan = plan(lyrics, start, end, maxLength, Collections.<Integer, Integer>emptyMap());
+        int limit = clampMaxLength(maxLength);
+        for (Map.Entry<Integer, Integer> entry : overrides.entrySet()) {
+            int boundary = entry.getKey();
+            int value = entry.getValue() == null ? OVERRIDE_AUTO : entry.getValue();
+            if (value == OVERRIDE_FORCE_SPLIT) {
+                kept.put(boundary, OVERRIDE_FORCE_SPLIT);
+            } else if (value == OVERRIDE_FORCE_JOIN && canForceJoin(plan, boundary, limit)) {
+                kept.put(boundary, OVERRIDE_FORCE_JOIN);
+            }
+        }
+        return kept;
+    }
+
+    static SongPlan planLines(String lyrics, int maxLength, Map<Integer, Integer> overrides) {
         String[] rawLines = lyrics.split("\n", -1);
         List<String> lines = new ArrayList<>(rawLines.length);
         for (String rawLine : rawLines) {
@@ -83,15 +143,20 @@ public final class ShortLineMerger {
                     ChordLyricSpacing.normalizeAlignmentWhitespace(rawLine)));
         }
 
+        List<PreviewItem> items = new ArrayList<>();
+        List<Boundary> boundaries = new ArrayList<>();
         List<String> out = new ArrayList<>();
         int i = 0;
+        int unitIndex = 0;
         while (i < lines.size()) {
             if (isBoundary(lines.get(i))) {
+                items.add(PreviewItem.raw(lines.get(i)));
                 out.add(lines.get(i));
                 i++;
                 continue;
             }
             List<Unit> units = new ArrayList<>();
+            int blockStartUnit = unitIndex;
             while (i < lines.size() && !isBoundary(lines.get(i))) {
                 String line = lines.get(i);
                 if (isChordLine(line)) {
@@ -99,41 +164,141 @@ public final class ShortLineMerger {
                         units.add(new Unit(line, lines.get(i + 1)));
                         i += 2;
                     } else {
-                        flushUnits(units, out, maxLength);
+                        unitIndex = flushBlock(units, blockStartUnit, maxLength, overrides, items, boundaries, out);
+                        items.add(PreviewItem.raw(line));
                         out.add(line);
                         i++;
+                        blockStartUnit = unitIndex;
                     }
                 } else {
                     units.add(new Unit(null, asLyricLine(line)));
                     i++;
                 }
             }
-            flushUnits(units, out, maxLength);
+            unitIndex = flushBlock(units, blockStartUnit, maxLength, overrides, items, boundaries, out);
         }
-        return joinLines(out);
+        return new SongPlan(joinLines(out), items, boundaries);
     }
 
-    private static void flushUnits(List<Unit> units, List<String> out, int maxLength) {
+    private static int flushBlock(List<Unit> units, int blockStartUnit, int maxLength,
+                                  Map<Integer, Integer> overrides, List<PreviewItem> items,
+                                  List<Boundary> boundaries, List<String> out) {
+        boolean[] join = chooseJoins(units, maxLength, overrides, blockStartUnit);
         int i = 0;
         while (i < units.size()) {
-            if (i + 1 < units.size()) {
-                // Always consider pairs 1+2, 3+4, ... even when a pair is too long.
-                if (canMerge(units.get(i), units.get(i + 1), maxLength)) {
-                    appendUnit(out, mergeUnits(units.get(i), units.get(i + 1)));
-                } else {
-                    appendUnit(out, units.get(i));
-                    appendUnit(out, units.get(i + 1));
-                }
+            int global = blockStartUnit + i;
+            if (i + 1 < units.size() && join[i]) {
+                Unit merged = mergeUnits(units.get(i), units.get(i + 1));
+                items.add(PreviewItem.unit(merged, global, true));
+                appendUnit(out, merged);
+                boundaries.add(new Boundary(global, true, canMerge(units.get(i), units.get(i + 1), maxLength),
+                        overrideOf(overrides, global)));
                 i += 2;
             } else {
+                items.add(PreviewItem.unit(units.get(i), global, false));
                 appendUnit(out, units.get(i));
+                if (i + 1 < units.size()) {
+                    boundaries.add(new Boundary(global, false,
+                            canMerge(units.get(i), units.get(i + 1), maxLength),
+                            overrideOf(overrides, global)));
+                }
                 i++;
             }
         }
+        int nextUnit = blockStartUnit + units.size();
         units.clear();
+        return nextUnit;
     }
 
-    private static boolean canMerge(Unit first, Unit second, int maxLength) {
+    /**
+     * Choose a maximum set of non-overlapping adjacent pairs, then break ties by
+     * punctuation and balance. {@code join[i]} means unit i is merged with unit i+1.
+     */
+    static boolean[] chooseJoins(List<Unit> units, int maxLength, Map<Integer, Integer> overrides,
+                                 int blockStartUnit) {
+        int n = units.size();
+        boolean[] join = new boolean[Math.max(0, n - 1)];
+        if (n < 2) {
+            return join;
+        }
+        Score[] best = new Score[n + 1];
+        int[] decision = new int[n];
+        best[n] = Score.ZERO;
+        best[n - 1] = Score.ZERO;
+        decision[n - 1] = 0;
+        for (int i = n - 2; i >= 0; i--) {
+            int override = overrideOf(overrides, blockStartUnit + i);
+            boolean fits = canMerge(units.get(i), units.get(i + 1), maxLength);
+            Score skip = best[i + 1];
+            Score take = null;
+            if (fits && override != OVERRIDE_FORCE_SPLIT) {
+                take = pairScore(units.get(i), units.get(i + 1)).plus(best[i + 2]);
+            }
+            if (override == OVERRIDE_FORCE_JOIN && fits) {
+                best[i] = take;
+                decision[i] = 1;
+            } else if (take != null && take.compareTo(skip) > 0) {
+                best[i] = take;
+                decision[i] = 1;
+            } else {
+                best[i] = skip;
+                decision[i] = 0;
+            }
+        }
+        int i = 0;
+        while (i < n - 1) {
+            if (decision[i] == 1) {
+                join[i] = true;
+                i += 2;
+            } else {
+                i++;
+            }
+        }
+        return join;
+    }
+
+    static Score pairScore(Unit first, Unit second) {
+        int punctuation = punctuationScore(first.lyric);
+        int balance = -Math.abs(lyricContent(first.lyric).length() - lyricContent(second.lyric).length());
+        return new Score(1, punctuation, balance);
+    }
+
+    /**
+     * 2 if the line ends with a comma, 1 if it has no sentence punctuation,
+     * 0 if it ends with . ! ? : ; after closing quotes or brackets.
+     */
+    public static int punctuationScore(String lyricLine) {
+        String text = rtrim(lyricContent(lyricLine));
+        while (!text.isEmpty() && isClosingMark(text.charAt(text.length() - 1))) {
+            text = rtrim(text.substring(0, text.length() - 1));
+        }
+        if (text.isEmpty()) {
+            return 1;
+        }
+        char last = text.charAt(text.length() - 1);
+        if (last == ',') {
+            return 2;
+        }
+        if (last == '.' || last == '!' || last == '?' || last == ':' || last == ';') {
+            return 0;
+        }
+        return 1;
+    }
+
+    private static boolean isClosingMark(char c) {
+        return c == '"' || c == '\'' || c == ')' || c == ']' || c == '}'
+                || c == '»' || c == '“' || c == '”' || c == '‘' || c == '’';
+    }
+
+    private static String rtrim(String text) {
+        int end = text.length();
+        while (end > 0 && text.charAt(end - 1) <= ' ') {
+            end--;
+        }
+        return text.substring(0, end);
+    }
+
+    static boolean canMerge(Unit first, Unit second, int maxLength) {
         int combined = lyricContent(first.lyric).length()
                 + SEPARATOR.length()
                 + lyricContent(second.lyric).length();
@@ -202,10 +367,7 @@ public final class ShortLineMerger {
     }
 
     static boolean isLyricLine(String line) {
-        if (line == null || isBoundary(line) || isChordLine(line)) {
-            return false;
-        }
-        return true;
+        return line != null && !isBoundary(line) && !isChordLine(line);
     }
 
     static boolean isBoundary(String line) {
@@ -281,6 +443,23 @@ public final class ShortLineMerger {
         return sb.toString();
     }
 
+    private static int overrideOf(Map<Integer, Integer> overrides, int boundary) {
+        if (overrides == null || !overrides.containsKey(boundary)) {
+            return OVERRIDE_AUTO;
+        }
+        Integer value = overrides.get(boundary);
+        return value == null ? OVERRIDE_AUTO : value;
+    }
+
+    private static boolean canForceJoin(SongPlan plan, int boundary, int maxLength) {
+        for (Boundary item : plan.boundaries) {
+            if (item.afterUnit == boundary) {
+                return item.fits;
+            }
+        }
+        return false;
+    }
+
     static final class Unit {
         final String chord;
         final String lyric;
@@ -288,6 +467,102 @@ public final class ShortLineMerger {
         Unit(String chord, String lyric) {
             this.chord = chord;
             this.lyric = lyric;
+        }
+
+        String displayText() {
+            if (chord == null) {
+                return lyric;
+            }
+            return chord + "\n" + lyric;
+        }
+    }
+
+    static final class Score implements Comparable<Score> {
+        static final Score ZERO = new Score(0, 0, 0);
+        final int merges;
+        final int punctuation;
+        final int balance;
+
+        Score(int merges, int punctuation, int balance) {
+            this.merges = merges;
+            this.punctuation = punctuation;
+            this.balance = balance;
+        }
+
+        Score plus(Score other) {
+            return new Score(merges + other.merges, punctuation + other.punctuation, balance + other.balance);
+        }
+
+        @Override
+        public int compareTo(Score other) {
+            if (merges != other.merges) {
+                return merges - other.merges;
+            }
+            if (punctuation != other.punctuation) {
+                return punctuation - other.punctuation;
+            }
+            return balance - other.balance;
+        }
+    }
+
+    public static final class Boundary {
+        public final int afterUnit;
+        public final boolean joined;
+        public final boolean fits;
+        public final int override;
+
+        Boundary(int afterUnit, boolean joined, boolean fits, int override) {
+            this.afterUnit = afterUnit;
+            this.joined = joined;
+            this.fits = fits;
+            this.override = override;
+        }
+    }
+
+    public static final class PreviewItem {
+        public final String text;
+        public final boolean raw;
+        public final int unitIndex;
+        public final boolean merged;
+
+        private PreviewItem(String text, boolean raw, int unitIndex, boolean merged) {
+            this.text = text;
+            this.raw = raw;
+            this.unitIndex = unitIndex;
+            this.merged = merged;
+        }
+
+        static PreviewItem raw(String text) {
+            return new PreviewItem(text, true, -1, false);
+        }
+
+        static PreviewItem unit(Unit unit, int unitIndex, boolean merged) {
+            return new PreviewItem(unit.displayText(), false, unitIndex, merged);
+        }
+    }
+
+    public static final class SongPlan {
+        public final String mergedLyrics;
+        public final List<PreviewItem> items;
+        public final List<Boundary> boundaries;
+
+        SongPlan(String mergedLyrics, List<PreviewItem> items, List<Boundary> boundaries) {
+            this.mergedLyrics = mergedLyrics;
+            this.items = items;
+            this.boundaries = boundaries;
+        }
+
+        static SongPlan empty(String lyrics) {
+            return new SongPlan(lyrics, new ArrayList<PreviewItem>(), new ArrayList<Boundary>());
+        }
+
+        public Boundary boundaryAfter(int unitIndex) {
+            for (Boundary boundary : boundaries) {
+                if (boundary.afterUnit == unitIndex) {
+                    return boundary;
+                }
+            }
+            return null;
         }
     }
 }
