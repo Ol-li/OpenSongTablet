@@ -35,20 +35,25 @@ final class MergeShortLinesPreview {
             rows.addView(lineView(context, context.getString(R.string.merge_short_lines_none), mono));
             return;
         }
-        int boundaryIndex = 0;
         int widest = 0;
         for (int i = 0; i < plan.items.size(); i++) {
             ShortLineMerger.PreviewItem item = plan.items.get(i);
             MyMaterialSimpleTextView line = lineView(context, item.text, mono);
             widest = Math.max(widest, line.getMinWidth());
             rows.addView(line);
-            // Merged rows keep the first unit index, which is also the boundary key.
-            if (!item.raw && boundaryIndex < plan.boundaries.size()) {
-                ShortLineMerger.Boundary boundary = plan.boundaries.get(boundaryIndex);
-                if (boundary.afterUnit == item.unitIndex) {
+            if (item.raw) {
+                continue;
+            }
+            // A group of three or more shows one split toggle per internal boundary.
+            for (int b = item.unitIndex; b < item.unitIndex + item.unitCount - 1; b++) {
+                ShortLineMerger.Boundary boundary = plan.boundaryAfter(b);
+                if (boundary != null) {
                     rows.addView(toggleView(context, boundary, listener));
-                    boundaryIndex++;
                 }
+            }
+            ShortLineMerger.Boundary after = plan.boundaryAfter(item.unitIndex + item.unitCount - 1);
+            if (after != null && !after.joined) {
+                rows.addView(toggleView(context, after, listener));
             }
         }
         rows.setMinimumWidth(widest);
@@ -112,8 +117,6 @@ final class MergeShortLinesPreview {
             label = context.getString(R.string.merge_short_lines_joined);
         } else if (reason == ShortLineMerger.JOIN_TOO_LONG) {
             label = context.getString(R.string.merge_short_lines_join_too_long);
-        } else if (reason == ShortLineMerger.JOIN_BLOCKED_BY_FORCED) {
-            label = context.getString(R.string.merge_short_lines_join_blocked);
         } else {
             label = context.getString(R.string.merge_short_lines_split);
         }

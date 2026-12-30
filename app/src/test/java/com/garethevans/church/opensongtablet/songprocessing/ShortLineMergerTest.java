@@ -280,7 +280,83 @@ public class ShortLineMergerTest {
     }
 
     @Test
-    public void joinIsBlockedByAUserForcedNeighbourOrByLength() {
+    public void forcedJoinCanBuildAThreeUnitGroup() {
+        String input = ""
+                + " Hi\n"
+                + " There\n"
+                + " Friend";
+        java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
+        forced.put(0, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        forced.put(1, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        assertEquals(" Hi There Friend", ShortLineMerger.plan(input, 60, forced).mergedLyrics);
+    }
+
+    @Test
+    public void forcedJoinCanBuildAFourUnitGroup() {
+        String input = ""
+                + " One\n"
+                + " Two\n"
+                + " Three\n"
+                + " Four";
+        java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
+        forced.put(0, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        forced.put(1, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        forced.put(2, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        assertEquals(" One Two Three Four", ShortLineMerger.plan(input, 60, forced).mergedLyrics);
+    }
+
+    @Test
+    public void maxLengthBlocksExtendingAGroupWithAThirdUnit() {
+        String input = ""
+                + " 12345\n"
+                + " 12345\n"
+                + " 12345";
+        // Two units fit in 12 characters, three need 17.
+        java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
+        forced.put(0, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        ShortLineMerger.SongPlan plan = ShortLineMerger.plan(input, 12, forced);
+        assertEquals(""
+                + " 12345 12345\n"
+                + " 12345", plan.mergedLyrics);
+        assertEquals(ShortLineMerger.JOIN_TOO_LONG, ShortLineMerger.joinReason(plan, 1));
+    }
+
+    @Test
+    public void splitInTheMiddleOfAThreeUnitGroupKeepsTheOtherJoin() {
+        String input = ""
+                + " Hi\n"
+                + " There\n"
+                + " Friend";
+        java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
+        forced.put(0, ShortLineMerger.OVERRIDE_FORCE_SPLIT);
+        forced.put(1, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        assertEquals(""
+                + " Hi\n"
+                + " There Friend", ShortLineMerger.plan(input, 60, forced).mergedLyrics);
+    }
+
+    @Test
+    public void threeChordUnitsKeepTheirColumns() {
+        String input = ""
+                + ".G    C\n"
+                + " Hello\n"
+                + ".D    E\n"
+                + " world\n"
+                + ".A\n"
+                + " again";
+        java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
+        forced.put(0, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        forced.put(1, ShortLineMerger.OVERRIDE_FORCE_JOIN);
+        String merged = ShortLineMerger.plan(input, 60, forced).mergedLyrics;
+        String[] lines = merged.split("\n", -1);
+        assertEquals(2, lines.length);
+        assertEquals('D', lines[0].charAt(lines[1].indexOf('w')));
+        assertEquals('A', lines[0].charAt(lines[1].indexOf('a')));
+        assertEquals('G', lines[0].charAt(lines[1].indexOf('H')));
+    }
+
+    @Test
+    public void joinNextToAForcedGroupIsAllowedWhenTheWholeGroupFits() {
         String input = ""
                 + " Hi\n"
                 + " There\n"
@@ -288,7 +364,7 @@ public class ShortLineMergerTest {
         java.util.Map<Integer, Integer> forced = new java.util.HashMap<>();
         forced.put(1, ShortLineMerger.OVERRIDE_FORCE_JOIN);
         ShortLineMerger.SongPlan plan = ShortLineMerger.plan(input, 60, forced);
-        assertEquals(ShortLineMerger.JOIN_BLOCKED_BY_FORCED, ShortLineMerger.joinReason(plan, 0));
+        assertEquals(ShortLineMerger.JOIN_AVAILABLE, ShortLineMerger.joinReason(plan, 0));
 
         String tooLong = ""
                 + " This first line is already quite long indeed\n"

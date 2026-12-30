@@ -1,7 +1,6 @@
 package com.garethevans.church.opensongtablet.songprocessing;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,8 +11,9 @@ import java.util.Map;
  * so each chord remains over the same syllable.
  *
  * Pairing inside a block uses dynamic programming over adjacent units. A unit is a
- * chord+lyric pair or a lyric-only line. Only two units may be joined; a merged line
- * is never joined again.
+ * chord+lyric pair or a lyric-only line. Automatic suggestions join at most two
+ * units. A manual join may extend a group to three or more units when the whole
+ * group still fits the maximum length.
  *
  * Score, compared lexicographically (higher is better):
  * 1. Number of merges. This stays the primary objective, so a join after a sentence
@@ -25,9 +25,9 @@ import java.util.Map;
  * 3. Balance: the negative sum of absolute lyric-length differences of the chosen
  *    pairs, so equally good pairings prefer more even line lengths.
  *
- * Manual overrides: FORCE_JOIN consumes both units when the pair still fits the
- * maximum length. FORCE_SPLIT forbids that boundary. Remaining free boundaries are
- * filled by the same DP.
+ * Manual overrides: FORCE_JOIN joins the groups on both sides of that boundary
+ * when the combined group fits the maximum length. FORCE_SPLIT opens exactly that
+ * boundary. Remaining free units are paired by the DP.
  */
 public final class ShortLineMerger {
 
@@ -125,18 +125,32 @@ public final class ShortLineMerger {
         if (overrides == null || overrides.isEmpty()) {
             return kept;
         }
-        SongPlan plan = plan(lyrics, start, end, maxLength, Collections.<Integer, Integer>emptyMap());
         int limit = clampMaxLength(maxLength);
         for (Map.Entry<Integer, Integer> entry : overrides.entrySet()) {
             int boundary = entry.getKey();
             int value = entry.getValue() == null ? OVERRIDE_AUTO : entry.getValue();
             if (value == OVERRIDE_FORCE_SPLIT) {
                 kept.put(boundary, OVERRIDE_FORCE_SPLIT);
-            } else if (value == OVERRIDE_FORCE_JOIN && canForceJoin(plan, boundary, limit)) {
+            } else if (value == OVERRIDE_FORCE_JOIN) {
                 kept.put(boundary, OVERRIDE_FORCE_JOIN);
             }
         }
-        return kept;
+        // A manual group may be longer than two units, so re-check the whole chain.
+        SongPlan forced = plan(lyrics, start, end, limit, kept);
+        Map<Integer, Integer> fitted = new HashMap<>();
+        for (Map.Entry<Integer, Integer> entry : kept.entrySet()) {
+            if (entry.getValue() == OVERRIDE_FORCE_SPLIT) {
+                fitted.put(entry.getKey(), OVERRIDE_FORCE_SPLIT);
+            } else if (forcedJoinStillFits(forced, entry.getKey())) {
+                fitted.put(entry.getKey(), OVERRIDE_FORCE_JOIN);
+            }
+        }
+        return fitted;
+    }
+
+    private static boolean forcedJoinStillFits(SongPlan plan, int boundary) {
+        Boundary item = plan.boundaryAfter(boundary);
+        return item != null && item.joined;
     }
 
     static SongPlan planLines(String lyrics, int maxLength, Map<Integer, Integer> overrides) {
@@ -191,23 +205,26 @@ public final class ShortLineMerger {
         int i = 0;
         while (i < units.size()) {
             int global = blockStartUnit + i;
-            if (i + 1 < units.size() && join[i]) {
-                Unit merged = mergeUnits(units.get(i), units.get(i + 1));
-                items.add(PreviewItem.unit(merged, global, true));
-                appendUnit(out, merged);
-                boundaries.add(new Boundary(global, true, canMerge(units.get(i), units.get(i + 1), maxLength),
-                        overrideOf(overrides, global)));
-                i += 2;
-            } else {
-                items.add(PreviewItem.unit(units.get(i), global, false));
-                appendUnit(out, units.get(i));
-                if (i + 1 < units.size()) {
-                    boundaries.add(new Boundary(global, false,
-                            canMerge(units.get(i), units.get(i + 1), maxLength),
-                            overrideOf(overrides, global)));
-                }
-                i++;
+            int end = i;
+            Unit merged = units.get(i);
+            while (end + 1 < units.size() && join[end]) {
+                merged = mergeUnits(merged, units.get(end + 1));
+                end++;
             }
+            int count = end - i + 1;
+            items.add(PreviewItem.unit(merged, global, count > 1, count));
+            appendUnit(out, merged);
+            for (int b = i; b < end; b++) {
+                int boundary = blockStartUnit + b;
+                boundaries.add(new Boundary(boundary, true, true, overrideOf(overrides, boundary)));
+            }
+            if (end + 1 < units.size()) {
+                int boundary = blockStartUnit + end;
+                boundaries.add(new Boundary(boundary, false,
+                        groupsFit(units, i, end, end + 1, nextGroupEnd(join, end + 1), maxLength),
+                        overrideOf(overrides, boundary)));
+            }
+            i = end + 1;
         }
         int nextUnit = blockStartUnit + units.size();
         units.clear();
@@ -222,8 +239,48 @@ public final class ShortLineMerger {
                                  int blockStartUnit) {
         int n = units.size();
         boolean[] join = new boolean[Math.max(0, n - 1)];
+        boolean[] locked = new boolean[n];
         if (n < 2) {
             return join;
+        }
+        int i = 0;
+        while (i < n) {
+            int end = i;
+            while (end + 1 < n
+                    && overrideOf(overrides, blockStartUnit + end) == OVERRIDE_FORCE_JOIN
+                    && groupLength(units, i, end + 1) <= maxLength) {
+                join[end] = true;
+                end++;
+            }
+            if (end > i) {
+                for (int u = i; u <= end; u++) {
+                    locked[u] = true;
+                }
+            }
+            i = end + 1;
+        }
+        i = 0;
+        while (i < n) {
+            if (locked[i]) {
+                i++;
+                continue;
+            }
+            int end = i;
+            while (end + 1 < n && !locked[end + 1]
+                    && overrideOf(overrides, blockStartUnit + end) != OVERRIDE_FORCE_JOIN) {
+                end++;
+            }
+            pairFreeRun(units, maxLength, overrides, blockStartUnit, i, end, join);
+            i = end + 1;
+        }
+        return join;
+    }
+
+    private static void pairFreeRun(List<Unit> units, int maxLength, Map<Integer, Integer> overrides,
+                                    int blockStartUnit, int from, int to, boolean[] join) {
+        int n = to - from + 1;
+        if (n < 2) {
+            return;
         }
         Score[] best = new Score[n + 1];
         int[] decision = new int[n];
@@ -231,25 +288,14 @@ public final class ShortLineMerger {
         best[n - 1] = Score.ZERO;
         decision[n - 1] = 0;
         for (int i = n - 2; i >= 0; i--) {
-            int override = overrideOf(overrides, blockStartUnit + i);
-            boolean fits = canMerge(units.get(i), units.get(i + 1), maxLength);
+            int override = overrideOf(overrides, blockStartUnit + from + i);
+            boolean fits = canMerge(units.get(from + i), units.get(from + i + 1), maxLength);
             Score skip = best[i + 1];
             Score take = null;
             if (fits && override != OVERRIDE_FORCE_SPLIT) {
-                take = pairScore(units.get(i), units.get(i + 1)).plus(best[i + 2]);
+                take = pairScore(units.get(from + i), units.get(from + i + 1)).plus(best[i + 2]);
             }
-            boolean nextForced = i + 2 < n
-                    && overrideOf(overrides, blockStartUnit + i + 1) == OVERRIDE_FORCE_JOIN
-                    && canMerge(units.get(i + 1), units.get(i + 2), maxLength);
-            // A forced join owns both of its units. An automatic neighbour join
-            // must give way, otherwise reconstruction would consume the unit first.
-            if (nextForced) {
-                best[i] = skip;
-                decision[i] = 0;
-            } else if (override == OVERRIDE_FORCE_JOIN && fits) {
-                best[i] = take;
-                decision[i] = 1;
-            } else if (take != null && take.compareTo(skip) > 0) {
+            if (take != null && take.compareTo(skip) > 0) {
                 best[i] = take;
                 decision[i] = 1;
             } else {
@@ -260,13 +306,34 @@ public final class ShortLineMerger {
         int i = 0;
         while (i < n - 1) {
             if (decision[i] == 1) {
-                join[i] = true;
+                join[from + i] = true;
                 i += 2;
             } else {
                 i++;
             }
         }
-        return join;
+    }
+
+    private static int nextGroupEnd(boolean[] join, int start) {
+        int end = start;
+        while (end < join.length && join[end]) {
+            end++;
+        }
+        return end;
+    }
+
+    private static boolean groupsFit(List<Unit> units, int leftStart, int leftEnd,
+                                     int rightStart, int rightEnd, int maxLength) {
+        return groupLength(units, leftStart, rightEnd) <= maxLength
+                && leftEnd + 1 == rightStart;
+    }
+
+    static int groupLength(List<Unit> units, int from, int toInclusive) {
+        int length = lyricContent(units.get(from).lyric).length();
+        for (int i = from + 1; i <= toInclusive; i++) {
+            length += SEPARATOR.length() + lyricContent(units.get(i).lyric).length();
+        }
+        return length;
     }
 
     static Score pairScore(Unit first, Unit second) {
@@ -491,14 +558,6 @@ public final class ShortLineMerger {
         if (!boundary.fits) {
             return JOIN_TOO_LONG;
         }
-        Boundary previous = plan.boundaryAfter(afterUnit - 1);
-        if (previous != null && previous.joined && previous.override == OVERRIDE_FORCE_JOIN) {
-            return JOIN_BLOCKED_BY_FORCED;
-        }
-        Boundary next = plan.boundaryAfter(afterUnit + 1);
-        if (next != null && next.joined && next.override == OVERRIDE_FORCE_JOIN) {
-            return JOIN_BLOCKED_BY_FORCED;
-        }
         return JOIN_AVAILABLE;
     }
 
@@ -566,20 +625,22 @@ public final class ShortLineMerger {
         public final boolean raw;
         public final int unitIndex;
         public final boolean merged;
+        public final int unitCount;
 
-        private PreviewItem(String text, boolean raw, int unitIndex, boolean merged) {
+        private PreviewItem(String text, boolean raw, int unitIndex, boolean merged, int unitCount) {
             this.text = text;
             this.raw = raw;
             this.unitIndex = unitIndex;
             this.merged = merged;
+            this.unitCount = unitCount;
         }
 
         static PreviewItem raw(String text) {
-            return new PreviewItem(text, true, -1, false);
+            return new PreviewItem(text, true, -1, false, 0);
         }
 
-        static PreviewItem unit(Unit unit, int unitIndex, boolean merged) {
-            return new PreviewItem(unit.displayText(), false, unitIndex, merged);
+        static PreviewItem unit(Unit unit, int unitIndex, boolean merged, int unitCount) {
+            return new PreviewItem(unit.displayText(), false, unitIndex, merged, unitCount);
         }
     }
 
