@@ -1025,6 +1025,7 @@
     <string name="presentation">Презентація</string>
     <string name="presentation_mode_info">Керуйте дисплеєм через проектор</string>
     <string name="presentation_order">Порядок презентації</string>
+    <string name="presentation_order_short">Порядок презентації</string>
     <string name="presentation_order_info">Порядок презентації пісні наведено нижче. Ви можете перетягнути елементи, щоб змінити порядок, і провести пальцем, щоб видалити.</string>
     <string name="presentation_order_use">Якщо для пісні існує порядок презентації, використовуйте його для створення дисплея</string>
     <string name="presenter">Ведучий</string>

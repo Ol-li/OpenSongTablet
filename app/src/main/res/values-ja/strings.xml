@@ -1025,6 +1025,7 @@
     <string name="presentation">プレゼンテーション</string>
     <string name="presentation_mode_info">プロジェクターへのディスプレイを制御する</string>
     <string name="presentation_order">提示順序</string>
+    <string name="presentation_order_short">提示順序</string>
     <string name="presentation_order_info">曲の発表順序は以下のとおりです。 アイテムをドラッグして順序を並べ替えたり、スワイプして削除したりできます。</string>
     <string name="presentation_order_use">曲の提示順序が存在する場合は、これを使用してディスプレイを作成します</string>
     <string name="presenter">プレゼンター</string>

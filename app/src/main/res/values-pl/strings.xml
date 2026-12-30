@@ -1025,6 +1025,7 @@
     <string name="presentation">Prezentacja</string>
     <string name="presentation_mode_info">Kontroluj wyświetlanie na projektorze</string>
     <string name="presentation_order">Kolejność prezentacji</string>
+    <string name="presentation_order_short">Kolejność prezentacji</string>
     <string name="presentation_order_info">Kolejność prezentacji piosenek jest pokazana poniżej. Możesz przeciągać elementy, aby zmienić kolejność, i usunąć przez swipe.</string>
     <string name="presentation_order_use">Jeśli dla piosenki istnieje kolejność prezentacji, użyj jej do przygotowania wyświetlania</string>
     <string name="presenter">Prezenter</string>
