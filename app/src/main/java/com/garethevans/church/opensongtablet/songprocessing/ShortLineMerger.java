@@ -116,9 +116,14 @@ public final class ShortLineMerger {
     private static void flushUnits(List<Unit> units, List<String> out, int maxLength) {
         int i = 0;
         while (i < units.size()) {
-            if (i + 1 < units.size() && canMerge(units.get(i), units.get(i + 1), maxLength)) {
-                Unit merged = mergeUnits(units.get(i), units.get(i + 1));
-                appendUnit(out, merged);
+            if (i + 1 < units.size()) {
+                // Always consider pairs 1+2, 3+4, ... even when a pair is too long.
+                if (canMerge(units.get(i), units.get(i + 1), maxLength)) {
+                    appendUnit(out, mergeUnits(units.get(i), units.get(i + 1)));
+                } else {
+                    appendUnit(out, units.get(i));
+                    appendUnit(out, units.get(i + 1));
+                }
                 i += 2;
             } else {
                 appendUnit(out, units.get(i));
