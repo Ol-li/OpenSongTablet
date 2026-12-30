@@ -171,6 +171,23 @@ public class ShortLineMergerTest {
     }
 
     @Test
+    public void mergedPreviewRowKeepsTheFirstUnitIndexForItsToggle() {
+        ShortLineMerger.SongPlan plan = ShortLineMerger.plan(" One\n Two\n Three", 60, null);
+        assertFalse(plan.items.isEmpty());
+        ShortLineMerger.PreviewItem firstUnit = null;
+        for (ShortLineMerger.PreviewItem item : plan.items) {
+            if (!item.raw) {
+                firstUnit = item;
+                break;
+            }
+        }
+        assertTrue(firstUnit != null && firstUnit.merged);
+        assertEquals(0, firstUnit.unitIndex);
+        assertEquals(0, plan.boundaries.get(0).afterUnit);
+        assertTrue(plan.boundaries.get(0).joined);
+    }
+
+    @Test
     public void mergesSecondAndThirdWhenFirstPairIsTooLong() {
         String input = ""
                 + " AAAAAAAAAAAAAAAAAAAA\n"

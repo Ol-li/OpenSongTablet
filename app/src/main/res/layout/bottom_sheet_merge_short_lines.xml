@@ -69,13 +69,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fillViewport="false"
+            android:layoutDirection="ltr"
             android:scrollbars="horizontal">
 
             <LinearLayout
                 android:id="@+id/previewRows"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="start|top"
                 android:gravity="start"
+                android:layoutDirection="ltr"
                 android:orientation="vertical"
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp" />
