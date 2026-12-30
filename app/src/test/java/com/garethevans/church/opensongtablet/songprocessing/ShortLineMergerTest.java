@@ -177,7 +177,7 @@ public class ShortLineMergerTest {
                 + " And the second line is also long enough\n"
                 + " Hi\n"
                 + " There";
-        String merged = ShortLineMerger.merge(input, 40);
+        String merged = ShortLineMerger.merge(input, 60);
         assertEquals(""
                 + " This first line is already quite long indeed\n"
                 + " And the second line is also long enough\n"
