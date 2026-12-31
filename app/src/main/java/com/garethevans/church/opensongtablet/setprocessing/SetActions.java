@@ -134,7 +134,6 @@ public class SetActions {
                     // Get the title from the database
                     Song thisSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(folder,filename);
                     setItemInfo.songtitle = thisSong.getTitle();
-                    setItemInfo.songcapo = capoForSetItem(folder, filename, thisSong.getCapo());
                 } else {
                     // Temporarily use the filename as the title - updated after indexing
                     setItemInfo.songtitle = filename;
@@ -150,12 +149,14 @@ public class SetActions {
             }
         }
 
+        fillSetCaposFromDatabase();
+
         // Try to update the set title (might not be initialised)
         mainActivityInterface.getCurrentSet().updateSetTitleView();
     }
 
-    // Capo is not stored in the set XML. Read it from the song database, and from
-    // the song file when the database row has not been filled yet.
+    // Capo is not stored in the set XML. An indexed song keeps the database capo,
+    // even when that capo is empty. The song file is read only if there is no database row.
     public String capoForSetItem(String folder, String filename, String knownCapo) {
         String capo = SetCapo.capoForDisplay(knownCapo, "");
         if (SetCapo.isPresent(capo)) {
@@ -164,11 +165,48 @@ public class SetActions {
         if (folder == null || filename == null) {
             return "";
         }
-        capo = SetCapo.capoForDisplay("", mainActivityInterface.getSQLiteHelper().getCapo(folder, filename));
-        if (SetCapo.isPresent(capo)) {
-            return capo;
+        boolean songInDatabase = mainActivityInterface.getSQLiteHelper().songExists(folder, filename);
+        if (!SetCapo.needsSongFile(songInDatabase)) {
+            return SetCapo.normalize(mainActivityInterface.getSQLiteHelper().getCapo(folder, filename));
         }
         return mainActivityInterface.getLoadSong().readCapoFromSongFile(folder, filename);
+    }
+
+    // Fill every set item capo with one database query. File reads happen only for songs
+    // that are not in the database.
+    public void fillSetCaposFromDatabase() {
+        long started = android.os.SystemClock.elapsedRealtime();
+        int fileReads = 0;
+        java.util.ArrayList<com.garethevans.church.opensongtablet.setmenu.SetItemInfo> items =
+                mainActivityInterface.getCurrentSet().getSetItemInfos();
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        java.util.ArrayList<String> songIds = new java.util.ArrayList<>();
+        for (com.garethevans.church.opensongtablet.setmenu.SetItemInfo item : items) {
+            if (item != null && item.songfolder != null && item.songfilename != null) {
+                songIds.add(mainActivityInterface.getCommonSQL().getAnySongId(item.songfolder, item.songfilename));
+            }
+        }
+        java.util.HashMap<String, String> capos = mainActivityInterface.getSQLiteHelper().getCapos(songIds);
+        for (com.garethevans.church.opensongtablet.setmenu.SetItemInfo item : items) {
+            if (item == null || item.songfolder == null || item.songfilename == null) {
+                continue;
+            }
+            String songId = mainActivityInterface.getCommonSQL().getAnySongId(item.songfolder, item.songfilename);
+            if (capos.containsKey(songId)) {
+                item.songcapo = SetCapo.normalize(capos.get(songId));
+            } else if (mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing()) {
+                // The song is not indexed yet. Read the file after indexing, not during set load.
+                item.songcapo = "";
+            } else {
+                fileReads++;
+                item.songcapo = mainActivityInterface.getLoadSong().readCapoFromSongFile(item.songfolder, item.songfilename);
+            }
+        }
+        Log.d(TAG, "set capo fill songs=" + items.size()
+                + " fileReads=" + fileReads
+                + " ms=" + (android.os.SystemClock.elapsedRealtime() - started));
     }
 
     private String getKey(String setItem) {
@@ -203,8 +241,7 @@ public class SetActions {
 
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songtitle = tempSong.getTitle();
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songitem = x + 1;
-                        mainActivityInterface.getCurrentSet().getSetItemInfo(x).songcapo =
-                                capoForSetItem(folder, filename, tempSong.getCapo());
+                        // Capo is filled once for the whole set by fillSetCaposFromDatabase().
 
                         if (folder.equals("**Slides")) {
                             mainActivityInterface.getCurrentSet().getSetItemInfo(x).songicon = "Slides";
@@ -237,6 +274,7 @@ public class SetActions {
                 }
             }
         }
+        fillSetCaposFromDatabase();
         mainActivityInterface.updateSetList();
     }
 
@@ -828,6 +866,7 @@ public class SetActions {
     }
 
     public void loadSets(ArrayList<Uri> setsToLoad, CurrentSet currentSet, String setName) {
+        long started = android.os.SystemClock.elapsedRealtime();
         // This is called via a new thread in the manage sets fragment
         // We can append multiple sets together
         // If the set loaded has a song has a key specified with it, we compare with our key
@@ -858,6 +897,8 @@ public class SetActions {
         // The set file stores prefKey only. Capo comes from each song and must be
         // copied onto the set items after the file has been read.
         updateSetTitlesAndIndexes();
+        Log.d(TAG, "set load songs=" + mainActivityInterface.getCurrentSet().getCurrentSetSize()
+                + " ms=" + (android.os.SystemClock.elapsedRealtime() - started));
 
         // Now update the view
         mainActivityInterface.getCurrentSet().updateSetTitleView();
@@ -992,7 +1033,8 @@ public class SetActions {
 
         if (!asExport && currentSet!=null) {
             // Only add to the current set if we aren't just preparing an export
-            currentSet.addItemToSet(path,name,name,key,capoForSetItem(path, name, ""),true);
+            // Capo is filled once for the whole set after the file has been read.
+            currentSet.addItemToSet(path,name,name,key,"",true);
         }
         xpp.next();
     }

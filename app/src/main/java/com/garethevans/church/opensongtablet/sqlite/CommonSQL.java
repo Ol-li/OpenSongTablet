@@ -24,6 +24,7 @@ import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.UUID;
 
@@ -951,6 +952,42 @@ public class CommonSQL {
 
         closeCursor(cursor);
         return capo;
+    }
+
+    // One query for every set item. A missing song id is absent from the map,
+    // which means the capo still has to be read from the song file.
+    public HashMap<String, String> getCapos(SQLiteDatabase db, ArrayList<String> songIds) {
+        HashMap<String, String> capos = new HashMap<>();
+        if (db == null || songIds == null || songIds.isEmpty()) {
+            return capos;
+        }
+        // SQLite limits bound variables. Query in chunks so a long set still uses one pass.
+        final int chunkSize = 400;
+        for (int start = 0; start < songIds.size(); start += chunkSize) {
+            int end = Math.min(start + chunkSize, songIds.size());
+            StringBuilder placeholders = new StringBuilder();
+            String[] args = new String[end - start];
+            for (int i = start; i < end; i++) {
+                if (i > start) {
+                    placeholders.append(',');
+                }
+                placeholders.append('?');
+                args[i - start] = songIds.get(i);
+            }
+            String sql = "SELECT " + SQLite.COLUMN_SONGID + ", " + SQLite.COLUMN_CAPO +
+                    " FROM " + SQLite.TABLE_NAME + " WHERE " + SQLite.COLUMN_SONGID + " IN (" + placeholders + ")";
+            Cursor cursor = db.rawQuery(sql, args);
+            if (cursor != null) {
+                int idIndex = cursor.getColumnIndexOrThrow(SQLite.COLUMN_SONGID);
+                int capoIndex = cursor.getColumnIndexOrThrow(SQLite.COLUMN_CAPO);
+                while (cursor.moveToNext()) {
+                    String capo = cursor.getString(capoIndex);
+                    capos.put(cursor.getString(idIndex), capo == null ? "" : capo);
+                }
+                closeCursor(cursor);
+            }
+        }
+        return capos;
     }
 
     // Alternative getFolders method that should be quicker:

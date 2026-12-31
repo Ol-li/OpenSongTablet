@@ -4061,7 +4061,8 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                         }
                         // Rewrite when the existing cache file is missing or unusable.
                         if (quickSong != null) {
-                            if (quickSong.getCapo() == null || quickSong.getCapo().isEmpty()) {
+                            if ((quickSong.getCapo() == null || quickSong.getCapo().isEmpty())
+                                    && !getSQLiteHelper().songExists(originalFolder, originalFilename)) {
                                 quickSong.setCapo(getLoadSong().readCapoFromSongFile(originalFolder, originalFilename));
                             }
                             getVariations().makeKeyVariation(quickSong, setKey, true, !isNormalVariation);
