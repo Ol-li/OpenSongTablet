@@ -35,6 +35,14 @@ public final class SetCapo {
         return "";
     }
 
+    /**
+     * An indexed song keeps its database capo, including an empty capo.
+     * The song file is read only when the database has no row for that song.
+     */
+    public static boolean needsSongFile(boolean songInDatabase) {
+        return !songInDatabase;
+    }
+
     public static boolean cacheKeepsCapo(String cacheXml, String originalCapo) {
         if (!isPresent(originalCapo)) {
             return true;

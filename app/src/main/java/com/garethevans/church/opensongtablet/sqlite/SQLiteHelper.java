@@ -216,6 +216,15 @@ public class SQLiteHelper {
             return "";
         }
     }
+
+    public java.util.HashMap<String, String> getCapos(java.util.ArrayList<String> songIds) {
+        try {
+            return mainActivityInterface.getCommonSQL().getCapos(getReadableDatabase(), songIds);
+        } catch (OutOfMemoryError | Exception e) {
+            Log.e(TAG, "Error getting capos for set", e);
+            return new java.util.HashMap<>();
+        }
+    }
     public ArrayList<String> getThemeTags() {
         try {
             // Retrieve the persistent instance without using try-with-resources
