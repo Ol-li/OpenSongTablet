@@ -10,6 +10,20 @@ if (localPropsFile.exists()) {
     localProps.load(new FileInputStream(localPropsFile))
 }
 
+// Sideload test builds pass -PopensongSideloadSuffix=.songselectdebug
+def sideloadSuffix = (findProperty("opensongSideloadSuffix") ?: "").toString()
+// Minutes since 2026-01-01 UTC. Always above the Play Store code (520)
+// and above earlier sideload builds that also used 520.
+// Read through a ValueSource so the configuration cache does not freeze the code.
+abstract class SideloadBuildMinute implements org.gradle.api.provider.ValueSource<Integer, org.gradle.api.provider.ValueSourceParameters.None> {
+    @Override
+    Integer obtain() {
+        long minutes = (System.currentTimeMillis() - 1767225600000L) / 60000L
+        return (int) Math.max(521L, minutes)
+    }
+}
+def sideloadVersionCode = providers.of(SideloadBuildMinute) {}.get()
+
 android {
     namespace = "com.garethevans.church.opensongtablet"
     compileSdk = 37
@@ -42,7 +56,7 @@ android {
         targetSdk = 37
         multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
-        versionCode = 520     // Also change in wear if we need to update that as well
+        versionCode = sideloadSuffix.isEmpty() ? 520 : sideloadVersionCode     // Also change in wear if we need to update that as well
         versionName = '7.0.7' // Also change in wear if we need to update that as well
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -80,15 +94,10 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // Optional sideload suffix so a debug APK can sit beside the Play Store app.
             // Pass -PopensongSideloadSuffix=.songselectdebug when building the test APK.
-            def sideloadSuffix = (findProperty("opensongSideloadSuffix") ?: "").toString()
             if (!sideloadSuffix.isEmpty()) {
                 applicationIdSuffix sideloadSuffix
                 versionNameSuffix "-sideload"
                 signingConfig signingConfigs.sideloadDebug
-                // Minutes since 2026-01-01 UTC. Always above the Play Store code (520)
-                // and above earlier sideload builds that also used 520.
-                long sideloadMinutes = (System.currentTimeMillis() - 1767225600000L) / 60000L
-                versionCode Math.max(521, (int) sideloadMinutes)
             }
         }
     }
