@@ -16,6 +16,14 @@ android {
 
     // --- Signing configuration ---
     signingConfigs {
+        // Fixed test key so sideload APKs from different machines can update each other.
+        // Used only when -PopensongSideloadSuffix is set. Standard Android debug credentials.
+        sideloadDebug {
+            storeFile file("sideload-debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
         release {
             if (localProps.containsKey("MYAPP_STORE_FILE")) {
                 storeFile file(localProps["MYAPP_STORE_FILE"])
@@ -76,6 +84,11 @@ android {
             if (!sideloadSuffix.isEmpty()) {
                 applicationIdSuffix sideloadSuffix
                 versionNameSuffix "-sideload"
+                signingConfig signingConfigs.sideloadDebug
+                // Minutes since 2026-01-01 UTC. Always above the Play Store code (520)
+                // and above earlier sideload builds that also used 520.
+                long sideloadMinutes = (System.currentTimeMillis() - 1767225600000L) / 60000L
+                versionCode Math.max(521, (int) sideloadMinutes)
             }
         }
     }
