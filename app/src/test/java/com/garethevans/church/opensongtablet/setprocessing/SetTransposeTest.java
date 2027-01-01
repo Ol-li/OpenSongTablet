@@ -29,6 +29,13 @@ public class SetTransposeTest {
     }
 
     @Test
+    public void cacheFilenameIsNotSavedIntoASongFolder() {
+        assertEquals("../Variations/_cache", SetTranspose.folderForSave("MAIN", "MAIN_Song_K-C"));
+        assertEquals("../Variations/_cache", SetTranspose.folderForSave("../Variations/_cache", "MAIN_Song_K-C"));
+        assertEquals("MAIN", SetTranspose.folderForSave("MAIN", "Song"));
+    }
+
+    @Test
     public void savingTheOriginalClearsTheTemporarySetCapo() {
         assertEquals("D", SetTranspose.setKeyAfterSavingOriginal("D"));
         assertEquals("", SetTranspose.prefCapoAfterSavingOriginal());

@@ -13,7 +13,26 @@ public final class SetTranspose {
     public static boolean isSetCacheCopy(String folder, String filename) {
         return folder != null && filename != null
                 && folder.contains("_cache")
-                && filename.contains("_K-");
+                && isCacheFilename(filename);
+    }
+
+    public static boolean isCacheFilename(String filename) {
+        return filename != null && filename.contains("_K-");
+    }
+
+    public static boolean isCacheFolder(String folder) {
+        return folder != null && folder.contains("Variations") && folder.contains("_cache");
+    }
+
+    /**
+     * A cache filename must not be written into a real song folder.
+     * Returns the folder that is safe to save to.
+     */
+    public static String folderForSave(String folder, String filename) {
+        if (isCacheFilename(filename) && !isCacheFolder(folder)) {
+            return "../Variations/_cache";
+        }
+        return folder;
     }
 
     /**

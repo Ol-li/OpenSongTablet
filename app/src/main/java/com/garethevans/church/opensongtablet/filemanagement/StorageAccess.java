@@ -3020,6 +3020,8 @@ public class StorageAccess {
             Log.d(TAG,"invalid song");
             return false;
         } else {
+            song.setFolder(com.garethevans.church.opensongtablet.setprocessing.SetTranspose.folderForSave(
+                    song.getFolder(), song.getFilename()));
             String[] fixLocations = getActualFoldersFromNice(song.getFolder());
             song.setSongXML(mainActivityInterface.getProcessSong().getXML(song));
             return writeFileFromString(fixLocations[0],fixLocations[1],song.getFilename(),song.getSongXML(),false);
