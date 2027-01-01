@@ -54,6 +54,8 @@ public class EditSongFragmentLyrics extends Fragment {
     private final String TAG = "EditSongFragmentLyrics";
     private float editTextSize = 11;
     private int cursorPos=0;
+    private int storedSelectionStart=0;
+    private int storedSelectionEnd=0;
     private boolean addUndoStep = true;
     private String success_string="";
     private Bitmap bmp = null;
@@ -301,9 +303,16 @@ public class EditSongFragmentLyrics extends Fragment {
 
             @Override
             public void afterTextChanged(Editable editable) {
+                // Keep the song text current immediately. The delay below only groups undo steps.
+                // Saving used to read tempSong before this runnable ran, so freshly typed spaces were dropped.
+                if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+                    mainActivityInterface.getTempSong().setLyrics(editable.toString());
+                }
                 handler.removeCallbacks(runnable);
                 runnable = ()-> {
-                    mainActivityInterface.getTempSong().setLyrics(editable.toString());
+                    if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+                        mainActivityInterface.getTempSong().setLyrics(editable.toString());
+                    }
                     checkForRtl();
                     // If we are not undoing/redoing add the changes to the undo list
                     if (addUndoStep) {
@@ -353,6 +362,8 @@ public class EditSongFragmentLyrics extends Fragment {
 
         myView.settingsButton.setOnClickListener(v -> {
             cursorPos = myView.lyrics.getSelectionStart();
+            storedSelectionStart = myView.lyrics.getSelectionStart();
+            storedSelectionEnd = myView.lyrics.getSelectionEnd();
             myView.lyrics.clearFocus();
             LyricsOptionsBottomSheet lyricsOptionsBottomSheet = new LyricsOptionsBottomSheet(this);
             lyricsOptionsBottomSheet.show(mainActivityInterface.getMyFragmentManager(),"LyricsBottomSheet");
@@ -737,6 +748,60 @@ public class EditSongFragmentLyrics extends Fragment {
         myView.lyrics.setText(lyrics);
     }
 
+    public void showMergeShortLines() {
+        commitPendingLyrics();
+        MergeShortLinesBottomSheet mergeShortLinesBottomSheet = new MergeShortLinesBottomSheet(this);
+        mergeShortLinesBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "MergeShortLinesBottomSheet");
+    }
+
+    public String getEditorLyrics() {
+        if (myView != null && myView.lyrics != null && myView.lyrics.getText() != null) {
+            return myView.lyrics.getText().toString();
+        }
+        if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null
+                && mainActivityInterface.getTempSong().getLyrics() != null) {
+            return mainActivityInterface.getTempSong().getLyrics();
+        }
+        return "";
+    }
+
+    public int getEditorSelectionStart() {
+        if (storedSelectionEnd > storedSelectionStart) {
+            return storedSelectionStart;
+        }
+        if (myView != null && myView.lyrics != null) {
+            int start = myView.lyrics.getSelectionStart();
+            if (start >= 0) {
+                return start;
+            }
+        }
+        return storedSelectionStart;
+    }
+
+    public int getEditorSelectionEnd() {
+        if (storedSelectionEnd > storedSelectionStart) {
+            return storedSelectionEnd;
+        }
+        if (myView != null && myView.lyrics != null) {
+            int end = myView.lyrics.getSelectionEnd();
+            if (end >= 0) {
+                return end;
+            }
+        }
+        return storedSelectionEnd;
+    }
+
+    public void applyMergedLyrics(String lyrics) {
+        if (myView == null || lyrics == null) {
+            return;
+        }
+        addUndoStep = true;
+        myView.lyrics.setText(lyrics);
+        if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+            mainActivityInterface.getTempSong().setLyrics(lyrics);
+        }
+    }
+
     public void autoFix() {
         String fixedlyrics;
         if (mainActivityInterface.getTempSong().getEditingAsChoPro()) {
@@ -806,6 +871,16 @@ public class EditSongFragmentLyrics extends Fragment {
         }
         return "";
     }
+    public void commitPendingLyrics() {
+        if (handler != null && runnable != null) {
+            handler.removeCallbacks(runnable);
+        }
+        if (myView != null && myView.lyrics != null && myView.lyrics.getText() != null
+                && mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+            mainActivityInterface.getTempSong().setLyrics(myView.lyrics.getText().toString());
+        }
+    }
+
     @Override
     public void onDetach() {
         super.onDetach();

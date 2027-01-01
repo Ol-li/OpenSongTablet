@@ -109,6 +109,9 @@ public class SetAdapter extends RecyclerView.Adapter<SetListItemViewHolder> impl
         } else {
             si.songkey = "";
         }
+        if (com.garethevans.church.opensongtablet.setprocessing.SetKeyStar.isTransposedInSet(si.songkey, si.songdbkey)) {
+            titlesongname = titlesongname + " *";
+        }
 
         if (capo !=null && !capo.isEmpty()) {
             capo = capo.replaceAll("\\D","");

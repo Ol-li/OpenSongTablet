@@ -110,10 +110,13 @@ public class SetActions {
             songitem ++;
 
             if (!setItem.isEmpty()) {
-                // If we have a key, get it
+                // If we have a key, get it. A set capo is stored beside the key.
+                String prefCapo = SetCapo.preferenceCapo(setItem);
+                setItem = SetCapo.stripPreferenceCapo(setItem);
                 String key = getKey(setItem);
                 setItem = setItem.replace(mainActivityInterface.getVariations().getKeyStart() +
                         key + mainActivityInterface.getVariations().getKeyEnd(),"");
+                setItemInfo.songprefcapo = prefCapo;
 
                 // Now get the folder and filename
                 String folder = mainActivityInterface.getMainfoldername();
@@ -134,6 +137,10 @@ public class SetActions {
                     // Get the title from the database
                     Song thisSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(folder,filename);
                     setItemInfo.songtitle = thisSong.getTitle();
+                    // The set list marks a transpose from the database key. Do not open the song file for this.
+                    if (mainActivityInterface.getSQLiteHelper().songExists(folder, filename)) {
+                        setItemInfo.songdbkey = thisSong.getKey();
+                    }
                 } else {
                     // Temporarily use the filename as the title - updated after indexing
                     setItemInfo.songtitle = filename;
@@ -149,8 +156,76 @@ public class SetActions {
             }
         }
 
+        fillSetCaposFromDatabase();
+
         // Try to update the set title (might not be initialised)
         mainActivityInterface.getCurrentSet().updateSetTitleView();
+    }
+
+    // A set item may store prefCapo. Otherwise an indexed song keeps the database capo,
+    // even when that capo is empty. The song file is read only if there is no database row.
+    public String desiredCapoForSetItem(SetItemInfo setItemInfo) {
+        if (setItemInfo == null) {
+            return "";
+        }
+        if (SetCapo.isPresent(setItemInfo.songprefcapo)) {
+            return SetCapo.normalize(setItemInfo.songprefcapo);
+        }
+        return capoForSetItem(setItemInfo.songfolder, setItemInfo.songfilename, setItemInfo.songcapo);
+    }
+
+    public String capoForSetItem(String folder, String filename, String knownCapo) {
+        String capo = SetCapo.capoForDisplay(knownCapo, "");
+        if (SetCapo.isPresent(capo)) {
+            return capo;
+        }
+        if (folder == null || filename == null) {
+            return "";
+        }
+        boolean songInDatabase = mainActivityInterface.getSQLiteHelper().songExists(folder, filename);
+        if (!SetCapo.needsSongFile(songInDatabase)) {
+            return SetCapo.normalize(mainActivityInterface.getSQLiteHelper().getCapo(folder, filename));
+        }
+        return mainActivityInterface.getLoadSong().readCapoFromSongFile(folder, filename);
+    }
+
+    // Fill every set item capo with one database query. File reads happen only for songs
+    // that are not in the database.
+    public void fillSetCaposFromDatabase() {
+        long started = android.os.SystemClock.elapsedRealtime();
+        int fileReads = 0;
+        java.util.ArrayList<com.garethevans.church.opensongtablet.setmenu.SetItemInfo> items =
+                mainActivityInterface.getCurrentSet().getSetItemInfos();
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        java.util.ArrayList<String> songIds = new java.util.ArrayList<>();
+        for (com.garethevans.church.opensongtablet.setmenu.SetItemInfo item : items) {
+            if (item != null && item.songfolder != null && item.songfilename != null) {
+                songIds.add(mainActivityInterface.getCommonSQL().getAnySongId(item.songfolder, item.songfilename));
+            }
+        }
+        java.util.HashMap<String, String> capos = mainActivityInterface.getSQLiteHelper().getCapos(songIds);
+        for (com.garethevans.church.opensongtablet.setmenu.SetItemInfo item : items) {
+            if (item == null || item.songfolder == null || item.songfilename == null) {
+                continue;
+            }
+            String songId = mainActivityInterface.getCommonSQL().getAnySongId(item.songfolder, item.songfilename);
+            String songCapo;
+            if (capos.containsKey(songId)) {
+                songCapo = SetCapo.normalize(capos.get(songId));
+            } else if (mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing()) {
+                // The song is not indexed yet. Read the file after indexing, not during set load.
+                songCapo = "";
+            } else {
+                fileReads++;
+                songCapo = mainActivityInterface.getLoadSong().readCapoFromSongFile(item.songfolder, item.songfilename);
+            }
+            item.songcapo = SetCapo.capoForSet(item.songprefcapo, songCapo);
+        }
+        Log.d(TAG, "set capo fill songs=" + items.size()
+                + " fileReads=" + fileReads
+                + " ms=" + (android.os.SystemClock.elapsedRealtime() - started));
     }
 
     private String getKey(String setItem) {
@@ -184,8 +259,12 @@ public class SetActions {
                         tempSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(folder, filename);
 
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songtitle = tempSong.getTitle();
+                        // Keep the database key for the set-list transpose mark. Do not open the song file.
+                        if (mainActivityInterface.getSQLiteHelper().songExists(folder, filename)) {
+                            mainActivityInterface.getCurrentSet().getSetItemInfo(x).songdbkey = tempSong.getKey();
+                        }
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songitem = x + 1;
-                        mainActivityInterface.getCurrentSet().getSetItemInfo(x).songcapo = tempSong.getCapo();
+                        // Capo is filled once for the whole set by fillSetCaposFromDatabase().
 
                         if (folder.equals("**Slides")) {
                             mainActivityInterface.getCurrentSet().getSetItemInfo(x).songicon = "Slides";
@@ -218,6 +297,7 @@ public class SetActions {
                 }
             }
         }
+        fillSetCaposFromDatabase();
         mainActivityInterface.updateSetList();
     }
 
@@ -274,6 +354,7 @@ public class SetActions {
                             append(mainActivityInterface.getVariations().getKeyStart()).
                             append(key).
                             append(mainActivityInterface.getVariations().getKeyEnd()).
+                            append(SetCapo.preferenceCapoToken(setItemInfo.songprefcapo)).
                             append(itemEnd);
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -600,7 +681,7 @@ public class SetActions {
 
             } else {
                 // Adding a song
-                stringBuilder.append(buildSong(folder,setItemInfo.songfilename,key));
+                stringBuilder.append(buildSong(folder,setItemInfo.songfilename,key,setItemInfo.songprefcapo));
             }
         }
         // Now add the final part of the xml
@@ -627,11 +708,15 @@ public class SetActions {
         return tempSong;
     }
     private StringBuilder buildSong(String path, String name, String key) {
+        return buildSong(path, name, key, "");
+    }
+    private StringBuilder buildSong(String path, String name, String key, String prefCapo) {
         // If we have a key set add this as a value.  Desktop will ignore
         String keyText = "";
         if (key!=null && !key.isEmpty()) {
             keyText = " prefKey=\"" + key + "\"";
         }
+        String capoText = SetCapo.prefCapoAttribute(prefCapo);
         StringBuilder sb = new StringBuilder();
         String pathText;
         if (path!=null && !path.replace("/","").equals(c.getString(R.string.mainfoldername))) {
@@ -644,6 +729,7 @@ public class SetActions {
                 .append("\" type=\"song\"")
                 .append(pathText)
                 .append(keyText)
+                .append(capoText)
                 .append("/>\n");
         return sb;
     }
@@ -809,6 +895,7 @@ public class SetActions {
     }
 
     public void loadSets(ArrayList<Uri> setsToLoad, CurrentSet currentSet, String setName) {
+        long started = android.os.SystemClock.elapsedRealtime();
         // This is called via a new thread in the manage sets fragment
         // We can append multiple sets together
         // If the set loaded has a song has a key specified with it, we compare with our key
@@ -835,6 +922,11 @@ public class SetActions {
         }
         // Now we have the entire set contents, save it to our preferences
         saveTheSet();
+
+        // prefCapo is optional. When it is missing, the capo comes from each song.
+        updateSetTitlesAndIndexes();
+        Log.d(TAG, "set load songs=" + mainActivityInterface.getCurrentSet().getCurrentSetSize()
+                + " ms=" + (android.os.SystemClock.elapsedRealtime() - started));
 
         // Now update the view
         mainActivityInterface.getCurrentSet().updateSetTitleView();
@@ -955,13 +1047,8 @@ public class SetActions {
                 parseHTML(xpp.getAttributeValue(null,"path")));
         String name = stripSlashes(mainActivityInterface.getProcessSong().
                 parseHTML(xpp.getAttributeValue(null,"name")));
-        String key = "";
-        if (xpp.getAttributeCount()>2) {
-            // Assume a key has been set as well
-            key = xpp.getAttributeValue("", "prefKey");
-        }
-
-        key = fixNull(key);
+        String key = fixNull(xpp.getAttributeValue(null, "prefKey"));
+        String prefCapo = SetCapo.normalize(xpp.getAttributeValue(null, "prefCapo"));
 
         if (path.isEmpty()) {
             path = c.getString(R.string.mainfoldername);
@@ -969,7 +1056,12 @@ public class SetActions {
 
         if (!asExport && currentSet!=null) {
             // Only add to the current set if we aren't just preparing an export
+            // Capo is filled once for the whole set after the file has been read.
             currentSet.addItemToSet(path,name,name,key,"",true);
+            SetItemInfo added = currentSet.getSetItemInfo(currentSet.getCurrentSetSize() - 1);
+            if (added != null) {
+                added.songprefcapo = prefCapo;
+            }
         }
         xpp.next();
     }
@@ -1706,6 +1798,7 @@ public class SetActions {
         } else {
             xmlBit.append(" prefKey=\"\"");
         }
+        xmlBit.append(SetCapo.prefCapoAttribute(setSlideGroupObject.getPrefCapo()));
         xmlBit.append("/>\n");
         return xmlBit.toString();
     }
@@ -1955,11 +2048,8 @@ public class SetActions {
                 parseHTML(xpp.getAttributeValue(null,"path")));
         String name = stripSlashes(mainActivityInterface.getProcessSong().
                 parseHTML(xpp.getAttributeValue(null,"name")));
-        String key = null;
-        if (xpp.getAttributeCount()>2) {
-            // Assume a key has been set as well
-            key = xpp.getAttributeValue(null, "prefKey");
-        }
+        String key = xpp.getAttributeValue(null, "prefKey");
+        String prefCapo = xpp.getAttributeValue(null, "prefCapo");
 
         if (path.isEmpty()) {
             path = "/";
@@ -1968,6 +2058,7 @@ public class SetActions {
         setSlideGroupObject.setName(name);
         setSlideGroupObject.setPath(path);
         setSlideGroupObject.setPrefKey(key);
+        setSlideGroupObject.setPrefCapo(prefCapo);
         setSlideGroupObject.setType("song");
     }
     private void pullXMLIntoCustomSlideGroupObject(XmlPullParser xpp, SetSlideGroupObject setSlideGroupObject) throws XmlPullParserException, IOException {

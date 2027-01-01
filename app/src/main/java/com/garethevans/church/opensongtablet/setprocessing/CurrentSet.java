@@ -338,7 +338,12 @@ public class CurrentSet {
             song.setTitle(setItemInfo.songtitle);
             song.setFolder(setItemInfo.songfolder);
             song.setKey(setItemInfo.songkey);
-            song.setCapo(setItemInfo.songcapo);
+            // Use the set capo when one was chosen. Otherwise keep the song capo.
+            String capo = com.garethevans.church.opensongtablet.setprocessing.SetCapo.capoForSet(
+                    setItemInfo.songprefcapo, setItemInfo.songcapo);
+            if (capo != null && !capo.isEmpty()) {
+                song.setCapo(capo);
+            }
             songsInSet.add(song);
         }
         return songsInSet;

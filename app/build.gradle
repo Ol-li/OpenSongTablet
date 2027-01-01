@@ -10,12 +10,36 @@ if (localPropsFile.exists()) {
     localProps.load(new FileInputStream(localPropsFile))
 }
 
+// Sideload test builds pass -PopensongSideloadSuffix=.songselectdebug
+def sideloadSuffix = (findProperty("opensongSideloadSuffix") ?: "").toString()
+// Optional label for sideload builds only, e.g. -PopensongTestLabel=Test26
+def sideloadTestLabel = (findProperty("opensongTestLabel") ?: "").toString().trim()
+// Minutes since 2026-01-01 UTC. Always above the Play Store code (520)
+// and above earlier sideload builds that also used 520.
+// Read through a ValueSource so the configuration cache does not freeze the code.
+abstract class SideloadBuildMinute implements org.gradle.api.provider.ValueSource<Integer, org.gradle.api.provider.ValueSourceParameters.None> {
+    @Override
+    Integer obtain() {
+        long minutes = (System.currentTimeMillis() - 1767225600000L) / 60000L
+        return (int) Math.max(521L, minutes)
+    }
+}
+def sideloadVersionCode = providers.of(SideloadBuildMinute) {}.get()
+
 android {
     namespace = "com.garethevans.church.opensongtablet"
     compileSdk = 37
 
     // --- Signing configuration ---
     signingConfigs {
+        // Fixed test key so sideload APKs from different machines can update each other.
+        // Used only when -PopensongSideloadSuffix is set. Standard Android debug credentials.
+        sideloadDebug {
+            storeFile file("sideload-debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
         release {
             if (localProps.containsKey("MYAPP_STORE_FILE")) {
                 storeFile file(localProps["MYAPP_STORE_FILE"])
@@ -34,7 +58,7 @@ android {
         targetSdk = 37
         multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
-        versionCode = 520     // Also change in wear if we need to update that as well
+        versionCode = sideloadSuffix.isEmpty() ? 520 : sideloadVersionCode     // Also change in wear if we need to update that as well
         versionName = '7.0.7' // Also change in wear if we need to update that as well
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -70,6 +94,13 @@ android {
             //noinspection NotShrinkingResources
             //shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Optional sideload suffix so a debug APK can sit beside the Play Store app.
+            // Pass -PopensongSideloadSuffix=.songselectdebug when building the test APK.
+            if (!sideloadSuffix.isEmpty()) {
+                applicationIdSuffix sideloadSuffix
+                versionNameSuffix sideloadTestLabel.isEmpty() ? "-sideload" : "-sideload " + sideloadTestLabel
+                signingConfig signingConfigs.sideloadDebug
+            }
         }
     }
 
@@ -189,6 +220,7 @@ dependencies {
     implementation 'com.squareup.retrofit2:converter-gson:3.0.0'        // Retrofit for web access
     //noinspection NewerVersionAvailable,GradleDependency - Updating this above 1.5.0 breaks it!!!
     implementation 'org.zwobble.mammoth:mammoth:1.5.0'                  // Don't UPDATE                 // To extract text from docx files
+    implementation 'com.tom-roush:pdfbox-android:2.0.27.0'              // Apache-2.0 PDF text layer extraction with glyph positions
 
     // To include jar libraries
     implementation fileTree(dir: 'libs', include: ['*.jar'])
@@ -205,6 +237,7 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
     testImplementation 'org.mockito:mockito-core:5.23.0'
+    testImplementation 'org.apache.pdfbox:pdfbox:2.0.27'                 // JVM PDF generation/extraction for chord-chart tests
 
     // 1. Ktor 2.3.x is the stable choice for Android
     implementation "io.ktor:ktor-server-core:2.3.12"

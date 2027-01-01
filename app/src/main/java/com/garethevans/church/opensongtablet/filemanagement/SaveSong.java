@@ -33,6 +33,7 @@ public class SaveSong {
 
         // Only if we aren't messing with the welcome song!
         if (newSong!=null && newSong.getFilename()!=null && newSong.getFolder()!=null && checkNotWelcomeSong(newSong)) {
+            keepCacheFilenameInCacheFolder(newSong);
             // Check for folders
             String oldFolder = mainActivityInterface.getSong().getFolder();
             String oldFilename = mainActivityInterface.getSong().getFilename();
@@ -50,6 +51,9 @@ public class SaveSong {
             // This is most common if a user wants to save a received song (set/nearby)
             //ArrayList<String> oldLocation = mainActivityInterface.getStorageAccess().fixNonSongs(oldFolder);
             String[] oldLocation = mainActivityInterface.getStorageAccess().getActualFoldersFromNice(oldFolder);
+
+            // A capo change on a set-transposed cache copy belongs to the set, not the original song.
+            storeCapoForSetCacheSong(newSong);
 
             // Write the changes to the current Song object
             mainActivityInterface.setSong(newSong);
@@ -111,8 +115,11 @@ public class SaveSong {
             boolean saveSuccessful = updateSong(newSong,true);
 
             // Now, if the save was successful and the folder/filename changes, delete the old stuff
-            if ((folderChange || filenameChange) && saveSuccessful) {
+            boolean oldIsStrayCacheCopy = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.isCacheFilename(oldFilename)
+                    && !com.garethevans.church.opensongtablet.setprocessing.SetTranspose.isCacheFolder(oldFolder);
+            if ((folderChange || filenameChange) && saveSuccessful && !oldIsStrayCacheCopy) {
                 // If there wasn't an old song, don't try to delete it otherwise we delete the Songs folder!
+                // A cache filename that was wrongly saved in a song folder is left in place.
                 if (oldFilename!=null && !oldFilename.isEmpty() && oldLocation[0]!=null && oldLocation[1]!=null) {
                     Uri oldUri = mainActivityInterface.getStorageAccess().
                             getUriForItem(oldLocation[0], oldLocation[1], oldFilename);
@@ -121,7 +128,7 @@ public class SaveSong {
                 }
             }
 
-            if ((folderChange || filenameChange) && saveSuccessful) {
+            if ((folderChange || filenameChange) && saveSuccessful && !oldIsStrayCacheCopy) {
                 // Remove the old file
                 mainActivityInterface.getSQLiteHelper().deleteSong(oldFolder, oldFilename);
             }
@@ -152,6 +159,7 @@ public class SaveSong {
 
         // Won't do anything if this is the 'Welcome' song
         if (checkNotWelcomeSong(thisSong)) {
+            keepCacheFilenameInCacheFolder(thisSong);
 
             // Check we have a uuid
             if (thisSong.getUuid()==null || thisSong.getUuid().isEmpty()) {
@@ -209,5 +217,53 @@ public class SaveSong {
 
     public boolean checkNotWelcomeSong(Song thisSong) {
         return (!thisSong.getFilename().equals("Welcome to OpenSongApp"));
+    }
+
+    private void keepCacheFilenameInCacheFolder(Song song) {
+        if (song == null) {
+            return;
+        }
+        song.setFolder(com.garethevans.church.opensongtablet.setprocessing.SetTranspose.folderForSave(
+                song.getFolder(), song.getFilename()));
+    }
+
+    // The transposed set copy lives in Variations/_cache and is rebuilt on start.
+    // Keep a capo change on the set item so it survives a restart and a copied set file.
+    private void storeCapoForSetCacheSong(Song song) {
+        if (song == null || song.getFolder() == null || song.getFilename() == null) {
+            return;
+        }
+        if (!mainActivityInterface.getVariations().getIsKeyVariation(song.getFolder(), song.getFilename())) {
+            return;
+        }
+        int index = mainActivityInterface.getCurrentSet().getIndexSongInSet();
+        if (index < 0 || index >= mainActivityInterface.getCurrentSet().getCurrentSetSize()) {
+            return;
+        }
+        com.garethevans.church.opensongtablet.setmenu.SetItemInfo setItemInfo =
+                mainActivityInterface.getCurrentSet().getSetItemInfo(index);
+        if (setItemInfo == null) {
+            return;
+        }
+        String capo = com.garethevans.church.opensongtablet.setprocessing.SetCapo.normalize(song.getCapo());
+        if (com.garethevans.church.opensongtablet.setprocessing.SetCapo.isPresent(capo)) {
+            setItemInfo.songprefcapo = capo;
+            setItemInfo.songcapo = capo;
+        } else {
+            setItemInfo.songprefcapo = "";
+            setItemInfo.songcapo = mainActivityInterface.getSetActions().capoForSetItem(
+                    setItemInfo.songfolder, setItemInfo.songfilename, "");
+            song.setCapo(setItemInfo.songcapo);
+        }
+        mainActivityInterface.getCurrentSet().updateCurrentSetPreferences();
+        String setName = mainActivityInterface.getCurrentSet().getSetCurrentLastName();
+        if (setName != null && !setName.isEmpty()) {
+            String xml = mainActivityInterface.getSetActions().createSetXML(mainActivityInterface.getCurrentSet());
+            if (mainActivityInterface.getStorageAccess().writeFileFromString("Sets", "", setName, xml, false)) {
+                mainActivityInterface.getCurrentSet().setSetCurrentBeforeEdits(
+                        mainActivityInterface.getSetActions().getSetAsPreferenceString());
+            }
+        }
+        mainActivityInterface.getShowToast().doIt(c.getString(R.string.capo_saved_for_set));
     }
 }
