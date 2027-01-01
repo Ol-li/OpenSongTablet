@@ -429,6 +429,10 @@ public class InlineSetList extends RecyclerView {
                                 textsn = textsn + " (" + si.songkey + ")";
                                 textfn = textfn + " (" + si.songkey + ")";
                             }
+                            if (com.garethevans.church.opensongtablet.setprocessing.SetKeyStar.isTransposedInSet(si.songkey, si.songdbkey)) {
+                                textsn = textsn + " *";
+                                textfn = textfn + " *";
+                            }
 
                             String songCapo = si.songcapo;
                             if (songCapo !=null && !songCapo.isEmpty()) {
@@ -523,6 +527,10 @@ public class InlineSetList extends RecyclerView {
                 if (si.songkey != null && !si.songkey.isEmpty()) {
                     textsn = textsn + " (" + si.songkey + ")";
                     textfn = textfn + " (" + si.songkey + ")";
+                }
+                if (com.garethevans.church.opensongtablet.setprocessing.SetKeyStar.isTransposedInSet(si.songkey, si.songdbkey)) {
+                    textsn = textsn + " *";
+                    textfn = textfn + " *";
                 }
 
                 String songCapo = si.songcapo;

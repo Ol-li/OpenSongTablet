@@ -134,6 +134,10 @@ public class SetActions {
                     // Get the title from the database
                     Song thisSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(folder,filename);
                     setItemInfo.songtitle = thisSong.getTitle();
+                    // The set list marks a transpose from the database key. Do not open the song file for this.
+                    if (mainActivityInterface.getSQLiteHelper().songExists(folder, filename)) {
+                        setItemInfo.songdbkey = thisSong.getKey();
+                    }
                 } else {
                     // Temporarily use the filename as the title - updated after indexing
                     setItemInfo.songtitle = filename;
@@ -184,6 +188,10 @@ public class SetActions {
                         tempSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(folder, filename);
 
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songtitle = tempSong.getTitle();
+                        // Keep the database key for the set-list transpose mark. Do not open the song file.
+                        if (mainActivityInterface.getSQLiteHelper().songExists(folder, filename)) {
+                            mainActivityInterface.getCurrentSet().getSetItemInfo(x).songdbkey = tempSong.getKey();
+                        }
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songitem = x + 1;
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songcapo = tempSong.getCapo();
 
