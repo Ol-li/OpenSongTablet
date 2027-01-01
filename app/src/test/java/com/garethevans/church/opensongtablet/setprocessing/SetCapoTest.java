@@ -54,6 +54,43 @@ public class SetCapoTest {
     }
 
     @Test
+    public void prefCapoIsWrittenAndRead() {
+        assertEquals(" prefCapo=\"4\"", SetCapo.prefCapoAttribute("4"));
+        assertEquals("", SetCapo.prefCapoAttribute(""));
+        assertEquals("4", SetCapo.readPrefCapoAttribute(
+                "<slide_group name=\"Song\" type=\"song\" path=\"/\" prefKey=\"E\" prefCapo=\"4\"/>"));
+        assertEquals("", SetCapo.readPrefCapoAttribute(
+                "<slide_group name=\"Song\" type=\"song\" path=\"/\" prefKey=\"E\"/>"));
+    }
+
+    @Test
+    public void missingPrefCapoFallsBackToTheSongCapo() {
+        assertEquals("2", SetCapo.capoForSet("", "2"));
+        assertEquals("2", SetCapo.capoForSet(null, "2"));
+        assertEquals("", SetCapo.capoForSet("", ""));
+    }
+
+    @Test
+    public void prefCapoOverridesTheSongCapoAfterTransposition() {
+        assertEquals("4", SetCapo.capoForSet("4", "2"));
+        String transposedCache = "<song><key>E</key><capo print=\"false\">4</capo><lyrics>.C</lyrics></song>";
+        String songCapoCache = "<song><key>E</key><capo print=\"false\">2</capo><lyrics>.C</lyrics></song>";
+        assertTrue(SetCapo.cacheKeepsCapo(transposedCache, SetCapo.capoForSet("4", "2")));
+        assertFalse(SetCapo.cacheKeepsCapo(songCapoCache, SetCapo.capoForSet("4", "2")));
+    }
+
+    @Test
+    public void prefCapoSurvivesTheCurrentSetStorage() {
+        String stored = "$**_Band/Song_***E***_" + SetCapo.preferenceCapoToken("4") + "_**$";
+        assertEquals("4", SetCapo.preferenceCapo(stored));
+        assertEquals("$**_Band/Song_***E***__**$", SetCapo.stripPreferenceCapo(stored));
+
+        String oldFormat = "$**_Band/Song_***E***__**$";
+        assertEquals("", SetCapo.preferenceCapo(oldFormat));
+        assertEquals(oldFormat, SetCapo.stripPreferenceCapo(oldFormat));
+    }
+
+    @Test
     public void cacheWithoutTheSongCapoMustBeRebuilt() {
         String withCapo = "<song><key>D</key><capo print=\"false\">2</capo><lyrics>.G</lyrics></song>";
         String withoutCapo = "<song><key>D</key><capo print=\"\"></capo><lyrics>.G</lyrics></song>";
