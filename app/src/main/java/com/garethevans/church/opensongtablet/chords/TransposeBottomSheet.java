@@ -407,7 +407,7 @@ public class TransposeBottomSheet extends BottomSheetCommon {
     }
 
     // Load the original song, transpose it from its own key to the chosen key, and save it.
-    // The set item then uses that key, and the old _K- copy is removed.
+    // The set item then uses that key, drops the temporary set capo, and the old _K- copy is removed.
     private void transposeOriginalSongFromSetCache(int setPosition) {
         SetItemInfo setItemInfo = mainActivityInterface.getCurrentSet().getSetItemInfo(setPosition);
         if (setItemInfo==null) {
@@ -445,6 +445,8 @@ public class TransposeBottomSheet extends BottomSheetCommon {
         mainActivityInterface.getSaveSong().updateSong(original, true);
 
         setItemInfo.songkey = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.setKeyAfterSavingOriginal(targetKey);
+        setItemInfo.songprefcapo = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.prefCapoAfterSavingOriginal();
+        setItemInfo.songcapo = original.getCapo()==null ? "" : original.getCapo();
 
         String oldCache = mainActivityInterface.getVariations().getKeyVariationFilename(
                 setItemInfo.songfolder, setItemInfo.songfilename, oldSetKey);

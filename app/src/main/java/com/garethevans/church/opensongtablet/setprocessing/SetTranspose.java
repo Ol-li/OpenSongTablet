@@ -54,6 +54,14 @@ public final class SetTranspose {
         return chosenKey == null ? "" : chosenKey.trim();
     }
 
+    /**
+     * A capo chosen for the temporary set copy no longer applies once the
+     * original song itself has been saved in the chosen key.
+     */
+    public static String prefCapoAfterSavingOriginal() {
+        return "";
+    }
+
     static int pitchClass(String key) {
         if (key == null) {
             return -1;

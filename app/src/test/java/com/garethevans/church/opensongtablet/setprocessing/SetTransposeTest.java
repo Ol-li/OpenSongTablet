@@ -31,6 +31,7 @@ public class SetTransposeTest {
     @Test
     public void savingTheOriginalKeepsTheChosenSetKey() {
         assertEquals("D", SetTranspose.setKeyAfterSavingOriginal("D"));
+        assertEquals("", SetTranspose.prefCapoAfterSavingOriginal());
         assertEquals(0, SetTranspose.semitonesUp("D", "D"));
     }
 }
