@@ -54,6 +54,8 @@ public class EditSongFragmentLyrics extends Fragment {
     private final String TAG = "EditSongFragmentLyrics";
     private float editTextSize = 11;
     private int cursorPos=0;
+    private int storedSelectionStart=0;
+    private int storedSelectionEnd=0;
     private boolean addUndoStep = true;
     private String success_string="";
     private Bitmap bmp = null;
@@ -360,6 +362,8 @@ public class EditSongFragmentLyrics extends Fragment {
 
         myView.settingsButton.setOnClickListener(v -> {
             cursorPos = myView.lyrics.getSelectionStart();
+            storedSelectionStart = myView.lyrics.getSelectionStart();
+            storedSelectionEnd = myView.lyrics.getSelectionEnd();
             myView.lyrics.clearFocus();
             LyricsOptionsBottomSheet lyricsOptionsBottomSheet = new LyricsOptionsBottomSheet(this);
             lyricsOptionsBottomSheet.show(mainActivityInterface.getMyFragmentManager(),"LyricsBottomSheet");
@@ -742,6 +746,60 @@ public class EditSongFragmentLyrics extends Fragment {
         // Set them into the edit box - don't include an undo/redo step, so pretend we're carrying this out
         addUndoStep = false;
         myView.lyrics.setText(lyrics);
+    }
+
+    public void showMergeShortLines() {
+        commitPendingLyrics();
+        MergeShortLinesBottomSheet mergeShortLinesBottomSheet = new MergeShortLinesBottomSheet(this);
+        mergeShortLinesBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "MergeShortLinesBottomSheet");
+    }
+
+    public String getEditorLyrics() {
+        if (myView != null && myView.lyrics != null && myView.lyrics.getText() != null) {
+            return myView.lyrics.getText().toString();
+        }
+        if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null
+                && mainActivityInterface.getTempSong().getLyrics() != null) {
+            return mainActivityInterface.getTempSong().getLyrics();
+        }
+        return "";
+    }
+
+    public int getEditorSelectionStart() {
+        if (storedSelectionEnd > storedSelectionStart) {
+            return storedSelectionStart;
+        }
+        if (myView != null && myView.lyrics != null) {
+            int start = myView.lyrics.getSelectionStart();
+            if (start >= 0) {
+                return start;
+            }
+        }
+        return storedSelectionStart;
+    }
+
+    public int getEditorSelectionEnd() {
+        if (storedSelectionEnd > storedSelectionStart) {
+            return storedSelectionEnd;
+        }
+        if (myView != null && myView.lyrics != null) {
+            int end = myView.lyrics.getSelectionEnd();
+            if (end >= 0) {
+                return end;
+            }
+        }
+        return storedSelectionEnd;
+    }
+
+    public void applyMergedLyrics(String lyrics) {
+        if (myView == null || lyrics == null) {
+            return;
+        }
+        addUndoStep = true;
+        myView.lyrics.setText(lyrics);
+        if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+            mainActivityInterface.getTempSong().setLyrics(lyrics);
+        }
     }
 
     public void autoFix() {
