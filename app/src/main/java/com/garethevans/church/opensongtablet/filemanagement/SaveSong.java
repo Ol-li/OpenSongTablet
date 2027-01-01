@@ -51,6 +51,9 @@ public class SaveSong {
             //ArrayList<String> oldLocation = mainActivityInterface.getStorageAccess().fixNonSongs(oldFolder);
             String[] oldLocation = mainActivityInterface.getStorageAccess().getActualFoldersFromNice(oldFolder);
 
+            // A capo change on a set-transposed cache copy belongs to the set, not the original song.
+            storeCapoForSetCacheSong(newSong);
+
             // Write the changes to the current Song object
             mainActivityInterface.setSong(newSong);
 
@@ -209,5 +212,45 @@ public class SaveSong {
 
     public boolean checkNotWelcomeSong(Song thisSong) {
         return (!thisSong.getFilename().equals("Welcome to OpenSongApp"));
+    }
+
+    // The transposed set copy lives in Variations/_cache and is rebuilt on start.
+    // Keep a capo change on the set item so it survives a restart and a copied set file.
+    private void storeCapoForSetCacheSong(Song song) {
+        if (song == null || song.getFolder() == null || song.getFilename() == null) {
+            return;
+        }
+        if (!mainActivityInterface.getVariations().getIsKeyVariation(song.getFolder(), song.getFilename())) {
+            return;
+        }
+        int index = mainActivityInterface.getCurrentSet().getIndexSongInSet();
+        if (index < 0 || index >= mainActivityInterface.getCurrentSet().getCurrentSetSize()) {
+            return;
+        }
+        com.garethevans.church.opensongtablet.setmenu.SetItemInfo setItemInfo =
+                mainActivityInterface.getCurrentSet().getSetItemInfo(index);
+        if (setItemInfo == null) {
+            return;
+        }
+        String capo = com.garethevans.church.opensongtablet.setprocessing.SetCapo.normalize(song.getCapo());
+        if (com.garethevans.church.opensongtablet.setprocessing.SetCapo.isPresent(capo)) {
+            setItemInfo.songprefcapo = capo;
+            setItemInfo.songcapo = capo;
+        } else {
+            setItemInfo.songprefcapo = "";
+            setItemInfo.songcapo = mainActivityInterface.getSetActions().capoForSetItem(
+                    setItemInfo.songfolder, setItemInfo.songfilename, "");
+            song.setCapo(setItemInfo.songcapo);
+        }
+        mainActivityInterface.getCurrentSet().updateCurrentSetPreferences();
+        String setName = mainActivityInterface.getCurrentSet().getSetCurrentLastName();
+        if (setName != null && !setName.isEmpty()) {
+            String xml = mainActivityInterface.getSetActions().createSetXML(mainActivityInterface.getCurrentSet());
+            if (mainActivityInterface.getStorageAccess().writeFileFromString("Sets", "", setName, xml, false)) {
+                mainActivityInterface.getCurrentSet().setSetCurrentBeforeEdits(
+                        mainActivityInterface.getSetActions().getSetAsPreferenceString());
+            }
+        }
+        mainActivityInterface.getShowToast().doIt(c.getString(R.string.capo_saved_for_set));
     }
 }

@@ -621,14 +621,16 @@ public class PerformanceFragment extends Fragment {
                             filename = mainActivityInterface.getVariations().getKeyVariationFilename(sourceFolder, sourceFilename, keyInSet);
                             folder = mainActivityInterface.getVariations().getKeyVariationsFolder();
                             String capoInSong = mainActivityInterface.getSetActions()
-                                    .capoForSetItem(sourceFolder, sourceFilename, "");
+                                    .desiredCapoForSetItem(mainActivityInterface.getCurrentSet().getSetItemInfo(
+                                            mainActivityInterface.getCurrentSet().getIndexSongInSet()));
                             stillToCreateVariation = !mainActivityInterface.getVariations()
                                     .keyVariationUsableForSet(filename, keyInSet, keyInSong, capoInSong);
                         } else if (mainActivityInterface.getVariations().getIsKeyVariation(folder, filename)
                                 && keyInSet != null && !keyInSet.isEmpty()) {
                             String[] original = mainActivityInterface.getVariations().getPreVariationInfo(folder, filename, keyInSet);
                             String capoInSong = mainActivityInterface.getSetActions()
-                                    .capoForSetItem(original[0], original[1], "");
+                                    .desiredCapoForSetItem(mainActivityInterface.getCurrentSet().getSetItemInfo(
+                                            mainActivityInterface.getCurrentSet().getIndexSongInSet()));
                             stillToCreateVariation = !mainActivityInterface.getVariations()
                                     .keyVariationUsableForSet(filename, keyInSet, keyInSong, capoInSong);
                         } else {
@@ -673,7 +675,13 @@ public class PerformanceFragment extends Fragment {
                             if (useExisting) {
                                 songToUse = mainActivityInterface.getLoadSong().doLoadSong(mainActivityInterface.getSong(), false);
                             } else {
-                                songToUse = mainActivityInterface.getVariations().makeKeyVariation(mainActivityInterface.getLoadSong().doLoadSong(mainActivityInterface.getSong(), false), keyInSetFinal, true, true);
+                                Song sourceSong = mainActivityInterface.getLoadSong().doLoadSong(mainActivityInterface.getSong(), false);
+                                if (sourceSong != null) {
+                                    sourceSong.setCapo(mainActivityInterface.getSetActions().desiredCapoForSetItem(
+                                            mainActivityInterface.getCurrentSet().getSetItemInfo(
+                                                    mainActivityInterface.getCurrentSet().getIndexSongInSet())));
+                                }
+                                songToUse = mainActivityInterface.getVariations().makeKeyVariation(sourceSong, keyInSetFinal, true, true);
                             }
                         } else {
                             songToUse = mainActivityInterface.getLoadSong().doLoadSong(mainActivityInterface.getSong(),false);
@@ -1444,14 +1452,10 @@ public class PerformanceFragment extends Fragment {
         }
     }
 
-    // The set file stores prefKey only. If the loaded song or cache copy has no capo,
-    // put back the capo from the original song so capo chords and the capo position stay.
+    // A chosen set capo is applied to the displayed song, including a transposed cache copy.
+    // Without a set capo, an empty loaded capo is filled from the song and never blanks it.
     private void restoreCapoFromSetSong(Song songToUse) {
         if (songToUse == null) {
-            return;
-        }
-        if (songToUse.getCapo() != null && !songToUse.getCapo().isEmpty()
-                && !"0".equals(songToUse.getCapo().replaceAll("\\D", ""))) {
             return;
         }
         int index = mainActivityInterface.getCurrentSet().getIndexSongInSet();
@@ -1463,16 +1467,17 @@ public class PerformanceFragment extends Fragment {
         if (setItemInfo == null) {
             return;
         }
-        String folder = setItemInfo.songfolder;
-        String filename = setItemInfo.songfilename;
-        if (mainActivityInterface.getVariations().getIsNormalOrKeyVariation(folder, filename)
-                || (songToUse.getFolder() != null && songToUse.getFolder().startsWith("../"))) {
-            String[] original = mainActivityInterface.getVariations().getPreVariationInfo(
-                    songToUse.getFolder(), songToUse.getFilename(), setItemInfo.songkey);
-            folder = original[0];
-            filename = original[1];
+        if (com.garethevans.church.opensongtablet.setprocessing.SetCapo.isPresent(setItemInfo.songprefcapo)) {
+            String prefCapo = com.garethevans.church.opensongtablet.setprocessing.SetCapo.normalize(setItemInfo.songprefcapo);
+            songToUse.setCapo(prefCapo);
+            setItemInfo.songcapo = prefCapo;
+            return;
         }
-        String capo = mainActivityInterface.getSetActions().capoForSetItem(folder, filename, setItemInfo.songcapo);
+        if (songToUse.getCapo() != null && !songToUse.getCapo().isEmpty()
+                && !"0".equals(songToUse.getCapo().replaceAll("\\D", ""))) {
+            return;
+        }
+        String capo = mainActivityInterface.getSetActions().desiredCapoForSetItem(setItemInfo);
         if (capo != null && !capo.isEmpty()) {
             songToUse.setCapo(capo);
             setItemInfo.songcapo = capo;

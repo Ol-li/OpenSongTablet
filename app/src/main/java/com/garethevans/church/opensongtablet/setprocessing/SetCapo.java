@@ -1,8 +1,8 @@
 package com.garethevans.church.opensongtablet.setprocessing;
 
 /**
- * A saved set stores only the preferred key. Capo stays on the song.
- * An empty set-item capo must not replace a capo that was loaded from the song.
+ * A saved set stores the preferred key, and may store a preferred capo.
+ * An empty set capo must not replace a capo that was loaded from the song.
  */
 public final class SetCapo {
 
@@ -48,6 +48,71 @@ public final class SetCapo {
             return true;
         }
         return normalize(originalCapo).equals(storedCapo(cacheXml));
+    }
+
+    /**
+     * A set capo wins when it was chosen. Otherwise the song keeps its own capo.
+     */
+    public static String capoForSet(String prefCapo, String songCapo) {
+        if (isPresent(prefCapo)) {
+            return normalize(prefCapo);
+        }
+        return normalize(songCapo);
+    }
+
+    public static String preferenceCapoToken(String prefCapo) {
+        if (!isPresent(prefCapo)) {
+            return "";
+        }
+        return "_+++" + normalize(prefCapo) + "+++_";
+    }
+
+    public static String preferenceCapo(String setItem) {
+        if (setItem == null) {
+            return "";
+        }
+        int start = setItem.indexOf("_+++");
+        int end = setItem.indexOf("+++_", start + 4);
+        if (start < 0 || end < 0) {
+            return "";
+        }
+        return normalize(setItem.substring(start + 4, end));
+    }
+
+    public static String stripPreferenceCapo(String setItem) {
+        if (setItem == null) {
+            return "";
+        }
+        int start = setItem.indexOf("_+++");
+        int end = setItem.indexOf("+++_", start + 4);
+        if (start < 0 || end < 0) {
+            return setItem;
+        }
+        return setItem.substring(0, start) + setItem.substring(end + 4);
+    }
+
+    public static String prefCapoAttribute(String prefCapo) {
+        if (!isPresent(prefCapo)) {
+            return "";
+        }
+        return " prefCapo=\"" + normalize(prefCapo) + "\"";
+    }
+
+    public static String readPrefCapoAttribute(String slideGroupTag) {
+        if (slideGroupTag == null) {
+            return "";
+        }
+        String marker = "prefCapo=\"";
+        int start = slideGroupTag.indexOf(marker);
+        if (start < 0) {
+            return "";
+        }
+        int valueStart = start + marker.length();
+        int end = slideGroupTag.indexOf('"', valueStart);
+        if (end < 0) {
+            return "";
+        }
+        return normalize(slideGroupTag.substring(valueStart, end));
     }
 
     public static String storedCapo(String xml) {

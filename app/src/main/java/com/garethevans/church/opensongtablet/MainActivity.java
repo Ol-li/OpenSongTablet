@@ -4024,8 +4024,8 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                         // Look for an already created key Variation file so we don't need to do it again
                         targetFilename = getVariations().getKeyVariationFilename(originalFolder, originalFilename, setKey);
 
-                        String originalCapo = getSetActions().capoForSetItem(originalFolder, originalFilename, "");
-                        if (!getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey, originalCapo)) {
+                        String desiredCapo = getSetActions().desiredCapoForSetItem(setItemInfo);
+                        if (!getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey, desiredCapo)) {
                             needToTranspose = true;
                         }
 
@@ -4065,9 +4065,11 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                                     && !getSQLiteHelper().songExists(originalFolder, originalFilename)) {
                                 quickSong.setCapo(getLoadSong().readCapoFromSongFile(originalFolder, originalFilename));
                             }
+                            // The cache copy gets the set capo when one was chosen, otherwise the song capo.
+                            quickSong.setCapo(getSetActions().desiredCapoForSetItem(setItemInfo));
                             getVariations().makeKeyVariation(quickSong, setKey, true, !isNormalVariation);
                         }
-                        String capoForCache = quickSong != null ? quickSong.getCapo() : "";
+                        String capoForCache = getSetActions().desiredCapoForSetItem(setItemInfo);
                         if (!isNormalVariation && (targetFilename == null
                                 || !getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey, capoForCache))) {
                             // Do not point the loader at a blank or untransposed cache file.

@@ -110,10 +110,13 @@ public class SetActions {
             songitem ++;
 
             if (!setItem.isEmpty()) {
-                // If we have a key, get it
+                // If we have a key, get it. A set capo is stored beside the key.
+                String prefCapo = SetCapo.preferenceCapo(setItem);
+                setItem = SetCapo.stripPreferenceCapo(setItem);
                 String key = getKey(setItem);
                 setItem = setItem.replace(mainActivityInterface.getVariations().getKeyStart() +
                         key + mainActivityInterface.getVariations().getKeyEnd(),"");
+                setItemInfo.songprefcapo = prefCapo;
 
                 // Now get the folder and filename
                 String folder = mainActivityInterface.getMainfoldername();
@@ -155,8 +158,18 @@ public class SetActions {
         mainActivityInterface.getCurrentSet().updateSetTitleView();
     }
 
-    // Capo is not stored in the set XML. An indexed song keeps the database capo,
+    // A set item may store prefCapo. Otherwise an indexed song keeps the database capo,
     // even when that capo is empty. The song file is read only if there is no database row.
+    public String desiredCapoForSetItem(SetItemInfo setItemInfo) {
+        if (setItemInfo == null) {
+            return "";
+        }
+        if (SetCapo.isPresent(setItemInfo.songprefcapo)) {
+            return SetCapo.normalize(setItemInfo.songprefcapo);
+        }
+        return capoForSetItem(setItemInfo.songfolder, setItemInfo.songfilename, setItemInfo.songcapo);
+    }
+
     public String capoForSetItem(String folder, String filename, String knownCapo) {
         String capo = SetCapo.capoForDisplay(knownCapo, "");
         if (SetCapo.isPresent(capo)) {
@@ -194,15 +207,17 @@ public class SetActions {
                 continue;
             }
             String songId = mainActivityInterface.getCommonSQL().getAnySongId(item.songfolder, item.songfilename);
+            String songCapo;
             if (capos.containsKey(songId)) {
-                item.songcapo = SetCapo.normalize(capos.get(songId));
+                songCapo = SetCapo.normalize(capos.get(songId));
             } else if (mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing()) {
                 // The song is not indexed yet. Read the file after indexing, not during set load.
-                item.songcapo = "";
+                songCapo = "";
             } else {
                 fileReads++;
-                item.songcapo = mainActivityInterface.getLoadSong().readCapoFromSongFile(item.songfolder, item.songfilename);
+                songCapo = mainActivityInterface.getLoadSong().readCapoFromSongFile(item.songfolder, item.songfilename);
             }
+            item.songcapo = SetCapo.capoForSet(item.songprefcapo, songCapo);
         }
         Log.d(TAG, "set capo fill songs=" + items.size()
                 + " fileReads=" + fileReads
@@ -331,6 +346,7 @@ public class SetActions {
                             append(mainActivityInterface.getVariations().getKeyStart()).
                             append(key).
                             append(mainActivityInterface.getVariations().getKeyEnd()).
+                            append(SetCapo.preferenceCapoToken(setItemInfo.songprefcapo)).
                             append(itemEnd);
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -657,7 +673,7 @@ public class SetActions {
 
             } else {
                 // Adding a song
-                stringBuilder.append(buildSong(folder,setItemInfo.songfilename,key));
+                stringBuilder.append(buildSong(folder,setItemInfo.songfilename,key,setItemInfo.songprefcapo));
             }
         }
         // Now add the final part of the xml
@@ -684,11 +700,15 @@ public class SetActions {
         return tempSong;
     }
     private StringBuilder buildSong(String path, String name, String key) {
+        return buildSong(path, name, key, "");
+    }
+    private StringBuilder buildSong(String path, String name, String key, String prefCapo) {
         // If we have a key set add this as a value.  Desktop will ignore
         String keyText = "";
         if (key!=null && !key.isEmpty()) {
             keyText = " prefKey=\"" + key + "\"";
         }
+        String capoText = SetCapo.prefCapoAttribute(prefCapo);
         StringBuilder sb = new StringBuilder();
         String pathText;
         if (path!=null && !path.replace("/","").equals(c.getString(R.string.mainfoldername))) {
@@ -701,6 +721,7 @@ public class SetActions {
                 .append("\" type=\"song\"")
                 .append(pathText)
                 .append(keyText)
+                .append(capoText)
                 .append("/>\n");
         return sb;
     }
@@ -894,8 +915,7 @@ public class SetActions {
         // Now we have the entire set contents, save it to our preferences
         saveTheSet();
 
-        // The set file stores prefKey only. Capo comes from each song and must be
-        // copied onto the set items after the file has been read.
+        // prefCapo is optional. When it is missing, the capo comes from each song.
         updateSetTitlesAndIndexes();
         Log.d(TAG, "set load songs=" + mainActivityInterface.getCurrentSet().getCurrentSetSize()
                 + " ms=" + (android.os.SystemClock.elapsedRealtime() - started));
@@ -1019,13 +1039,8 @@ public class SetActions {
                 parseHTML(xpp.getAttributeValue(null,"path")));
         String name = stripSlashes(mainActivityInterface.getProcessSong().
                 parseHTML(xpp.getAttributeValue(null,"name")));
-        String key = "";
-        if (xpp.getAttributeCount()>2) {
-            // Assume a key has been set as well
-            key = xpp.getAttributeValue(null, "prefKey");
-        }
-
-        key = fixNull(key);
+        String key = fixNull(xpp.getAttributeValue(null, "prefKey"));
+        String prefCapo = SetCapo.normalize(xpp.getAttributeValue(null, "prefCapo"));
 
         if (path.isEmpty()) {
             path = c.getString(R.string.mainfoldername);
@@ -1035,6 +1050,10 @@ public class SetActions {
             // Only add to the current set if we aren't just preparing an export
             // Capo is filled once for the whole set after the file has been read.
             currentSet.addItemToSet(path,name,name,key,"",true);
+            SetItemInfo added = currentSet.getSetItemInfo(currentSet.getCurrentSetSize() - 1);
+            if (added != null) {
+                added.songprefcapo = prefCapo;
+            }
         }
         xpp.next();
     }
@@ -1771,6 +1790,7 @@ public class SetActions {
         } else {
             xmlBit.append(" prefKey=\"\"");
         }
+        xmlBit.append(SetCapo.prefCapoAttribute(setSlideGroupObject.getPrefCapo()));
         xmlBit.append("/>\n");
         return xmlBit.toString();
     }
@@ -2020,11 +2040,8 @@ public class SetActions {
                 parseHTML(xpp.getAttributeValue(null,"path")));
         String name = stripSlashes(mainActivityInterface.getProcessSong().
                 parseHTML(xpp.getAttributeValue(null,"name")));
-        String key = null;
-        if (xpp.getAttributeCount()>2) {
-            // Assume a key has been set as well
-            key = xpp.getAttributeValue(null, "prefKey");
-        }
+        String key = xpp.getAttributeValue(null, "prefKey");
+        String prefCapo = xpp.getAttributeValue(null, "prefCapo");
 
         if (path.isEmpty()) {
             path = "/";
@@ -2033,6 +2050,7 @@ public class SetActions {
         setSlideGroupObject.setName(name);
         setSlideGroupObject.setPath(path);
         setSlideGroupObject.setPrefKey(key);
+        setSlideGroupObject.setPrefCapo(prefCapo);
         setSlideGroupObject.setType("song");
     }
     private void pullXMLIntoCustomSlideGroupObject(XmlPullParser xpp, SetSlideGroupObject setSlideGroupObject) throws XmlPullParserException, IOException {

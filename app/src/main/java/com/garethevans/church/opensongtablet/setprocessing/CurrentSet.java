@@ -338,9 +338,11 @@ public class CurrentSet {
             song.setTitle(setItemInfo.songtitle);
             song.setFolder(setItemInfo.songfolder);
             song.setKey(setItemInfo.songkey);
-            // The set file has no capo. Only copy a capo that was read from the song.
-            if (setItemInfo.songcapo != null && !setItemInfo.songcapo.isEmpty()) {
-                song.setCapo(setItemInfo.songcapo);
+            // Use the set capo when one was chosen. Otherwise keep the song capo.
+            String capo = com.garethevans.church.opensongtablet.setprocessing.SetCapo.capoForSet(
+                    setItemInfo.songprefcapo, setItemInfo.songcapo);
+            if (capo != null && !capo.isEmpty()) {
+                song.setCapo(capo);
             }
             songsInSet.add(song);
         }

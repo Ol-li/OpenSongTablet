@@ -195,6 +195,7 @@
     <string name="can_be_found_at">Can be found at</string>
     <string name="cancel">Cancel</string>
     <string name="capo">Capo</string>
+    <string name="capo_saved_for_set">Capo saved for this set</string>
     <string-array name="capo" translatable="false">
         <item />
         <item>1</item>
