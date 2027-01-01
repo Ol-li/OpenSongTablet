@@ -255,6 +255,12 @@ public class SongListBuildIndex {
                                 binarySong = com.garethevans.church.opensongtablet.filemanagement.SongContentType.isBinarySongType(detectedType);
                             }
 
+                            // Files without an extension are normally OpenSong XML, but a PDF or image
+                            // can be saved without ".pdf"/".png". Detect that from the file header.
+                            String detectedType = mainActivityInterface.getStorageAccess().resolveFileType(
+                                    mainActivityInterface.getIndexingSong().getFilename(), uri);
+                            boolean binarySong = com.garethevans.church.opensongtablet.filemanagement.SongContentType.isBinarySongType(detectedType);
+
                             // Now try to get the file as an XML.  If it encounters an error, it is treated in the catch statements
                             // We only do this if we either need to update (newer than last database), or fullIndexing
                             // Both are caught now by the needToUpdate boolean
