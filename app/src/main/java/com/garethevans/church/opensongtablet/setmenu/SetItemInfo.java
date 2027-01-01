@@ -11,7 +11,8 @@ public class SetItemInfo {
     public String songicon="";                  // Which type of icon based on the filetype
     public int songitem=-1;                     // Numbered position in the set
     public String songkey="";                   // The key of the song
-    public String songcapo="";                  // The capo for the song (from database, not set)
+    public String songcapo="";                  // The capo shown for this set item
+    public String songprefcapo="";              // Optional capo chosen for this set item
     public String songforsetwork="";            // The code for the song in the set preference
     public String uuid="";                      // The song uuid
     public void setItem(String songfolder, String songfilename, String songtitle, String songkey,

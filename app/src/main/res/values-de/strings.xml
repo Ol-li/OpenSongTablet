@@ -189,6 +189,7 @@
     <string name="can_be_found_at">Zu finden unter</string>
     <string name="cancel">Abbrechen</string>
     <string name="capo">Kapo</string>
+    <string name="capo_saved_for_set">Kapo für dieses Set gespeichert</string>
     <string name="capo_chords">Kapo-Akkorde</string>
     <string name="capo_fret">Kapo-Bund</string>
     <string name="capo_hide">Kapo automatisch ausblenden</string>
