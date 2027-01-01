@@ -15,6 +15,7 @@ public class SetSlideGroupObject {
     // Used for song objects
     @Nullable private String path = null;                       // An attribute in <slide_group...>
     @Nullable private String prefKey = null;                    // An attribute in <slide_group...>
+    @Nullable private String prefCapo = null;                   // Optional capo for this set item
 
     // Used for custom objects
     @Nullable private String print = null;                      // An attribute in <slide_group...>
@@ -37,6 +38,9 @@ public class SetSlideGroupObject {
     }
     @Nullable public String getPrefKey() {
         return prefKey;
+    }
+    @Nullable public String getPrefCapo() {
+        return prefCapo;
     }
     @Nullable public String getPrint() {
         return print;
@@ -74,6 +78,9 @@ public class SetSlideGroupObject {
     }
     public void setPrefKey(@Nullable String prefKey) {
         this.prefKey = prefKey;
+    }
+    public void setPrefCapo(@Nullable String prefCapo) {
+        this.prefCapo = prefCapo;
     }
     public void setPrint(@Nullable String print) {
         this.print = print;
