@@ -33,6 +33,7 @@ public class SaveSong {
 
         // Only if we aren't messing with the welcome song!
         if (newSong!=null && newSong.getFilename()!=null && newSong.getFolder()!=null && checkNotWelcomeSong(newSong)) {
+            keepCacheFilenameInCacheFolder(newSong);
             // Check for folders
             String oldFolder = mainActivityInterface.getSong().getFolder();
             String oldFilename = mainActivityInterface.getSong().getFilename();
@@ -114,8 +115,11 @@ public class SaveSong {
             boolean saveSuccessful = updateSong(newSong,true);
 
             // Now, if the save was successful and the folder/filename changes, delete the old stuff
-            if ((folderChange || filenameChange) && saveSuccessful) {
+            boolean oldIsStrayCacheCopy = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.isCacheFilename(oldFilename)
+                    && !com.garethevans.church.opensongtablet.setprocessing.SetTranspose.isCacheFolder(oldFolder);
+            if ((folderChange || filenameChange) && saveSuccessful && !oldIsStrayCacheCopy) {
                 // If there wasn't an old song, don't try to delete it otherwise we delete the Songs folder!
+                // A cache filename that was wrongly saved in a song folder is left in place.
                 if (oldFilename!=null && !oldFilename.isEmpty() && oldLocation[0]!=null && oldLocation[1]!=null) {
                     Uri oldUri = mainActivityInterface.getStorageAccess().
                             getUriForItem(oldLocation[0], oldLocation[1], oldFilename);
@@ -124,7 +128,7 @@ public class SaveSong {
                 }
             }
 
-            if ((folderChange || filenameChange) && saveSuccessful) {
+            if ((folderChange || filenameChange) && saveSuccessful && !oldIsStrayCacheCopy) {
                 // Remove the old file
                 mainActivityInterface.getSQLiteHelper().deleteSong(oldFolder, oldFilename);
             }
@@ -155,6 +159,7 @@ public class SaveSong {
 
         // Won't do anything if this is the 'Welcome' song
         if (checkNotWelcomeSong(thisSong)) {
+            keepCacheFilenameInCacheFolder(thisSong);
 
             // Check we have a uuid
             if (thisSong.getUuid()==null || thisSong.getUuid().isEmpty()) {
@@ -212,6 +217,14 @@ public class SaveSong {
 
     public boolean checkNotWelcomeSong(Song thisSong) {
         return (!thisSong.getFilename().equals("Welcome to OpenSongApp"));
+    }
+
+    private void keepCacheFilenameInCacheFolder(Song song) {
+        if (song == null) {
+            return;
+        }
+        song.setFolder(com.garethevans.church.opensongtablet.setprocessing.SetTranspose.folderForSave(
+                song.getFolder(), song.getFilename()));
     }
 
     // The transposed set copy lives in Variations/_cache and is rebuilt on start.
